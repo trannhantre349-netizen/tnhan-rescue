@@ -10,7 +10,7 @@ window.GDRIVE_CONFIG = {
   pageSize: 100,
   folders: [
     {
-      id: "1L2mSdkbeMJ3dkmVvUZpiR3WP7clzLIYd",
+      id: "1L2mSdkbeMJ3dkmVvUZpiR3WP7cIzLlYd",
       name: "Window-di-động-bak",
       kind: "tib"
     },
