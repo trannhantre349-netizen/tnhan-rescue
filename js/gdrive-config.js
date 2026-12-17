@@ -1,8 +1,6 @@
 /**
  * Cấu hình kho Google Drive 5TB.
- * Để trống apiKey trong file này. Nhập key trên nút Cài đặt — key chỉ nằm trong localStorage của trình duyệt.
- * Folder ID mặc định: thư mục công khai "Window-di-động-bak".
- * Thêm folder khác ngay trong mảng folders (để id rỗng nếu chưa có).
+ * Để trống apiKey trong file này. Nhập key trên nút Cài đặt - key chỉ nằm trong localStorage của trình duyệt.
  */
 window.GDRIVE_CONFIG = {
   apiKey: "",
@@ -15,19 +13,9 @@ window.GDRIVE_CONFIG = {
       kind: "tib"
     },
     {
-      id: "",
-      name: "ISO Boot",
-      kind: "iso"
-    },
-    {
-      id: "",
+      id: "1ld-JkJ9Bl4SZaRGcLAyK9o9blhb-3hT1",
       name: "Tools Cứu Hộ",
       kind: "tools"
-    },
-    {
-      id: "",
-      name: "Driver",
-      kind: "driver"
     }
   ]
 };
