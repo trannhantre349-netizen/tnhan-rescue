@@ -27,6 +27,8 @@
       <div class="spacer"></div>
       <div class="actions">
         <span class="pill" id="net-badge">Online</span>
+        <button type="button" class="btn-ghost search-trigger" id="open-search" title="Tìm kiếm nhanh (Ctrl+K)" aria-label="Tìm kiếm nhanh">🔍 <span class="btn-label">Tìm</span> <kbd class="kbd">Ctrl+K</kbd></button>
+        <button type="button" class="btn-ghost" id="wake-toggle" aria-pressed="false" hidden>Giữ sáng</button>
         <button type="button" class="icon-btn" id="theme-toggle" aria-pressed="false">Sáng</button>
         <button type="button" class="btn-ghost" id="open-settings">Cài đặt</button>
       </div>
@@ -45,7 +47,6 @@
         <a class="pill" href="https://github.com/trannhantre349-netizen/mynotes-web/tree/main/it-ccna" target="_blank" rel="noopener">it-ccna</a>
         <a class="pill" href="https://github.com/trannhantre349-netizen/mynotes-web" target="_blank" rel="noopener">mynotes-web</a>
         <a class="pill" href="https://trannhantre349-netizen.github.io/lay-chua-3d/" target="_blank" rel="noopener">lay-chua-3d</a>
-        <span class="pill warn">bootcuuhoTNhan: repo chưa public</span>
       </div>
     </section>
 
@@ -56,6 +57,7 @@
       <button type="button" class="tab" data-tab="rclone" aria-selected="false">4 · rclone</button>
       <button type="button" class="tab" data-tab="drive" aria-selected="false">5 · Drive 5TB</button>
       <button type="button" class="tab" data-tab="apps" aria-selected="false">6 · Kho App (GitHub)</button>
+      <button type="button" class="tab" data-tab="net" aria-selected="false">7 · Mạng &amp; Helpdesk</button>
     </nav>
 
     <section class="panel active" id="panel-boot">
@@ -320,32 +322,40 @@ chkdsk C: /f</pre>
         <div class="btn-row" style="margin-bottom:10px">
           <button type="button" class="btn-ghost" data-preset="up">Đẩy lên Drive</button>
           <button type="button" class="btn-ghost" data-preset="down">Kéo về máy</button>
-          <button type="button" class="btn-ghost" data-preset="md5">Chỉ tính MD5</button>
+          <button type="button" class="btn-ghost" data-preset="md5">Tính MD5 trên Drive</button>
+          <button type="button" class="btn-ghost" data-preset="lsf">Liệt kê thư mục (lsf)</button>
           <a class="btn-ghost" href="https://github.com/rclone/rclone" target="_blank" rel="noopener">rclone/rclone</a>
           <a class="btn-ghost" href="https://rclone.org/drive/" target="_blank" rel="noopener">Tài liệu Drive</a>
         </div>
         <form class="builder" id="rc-form">
           <div class="grid-2">
-            <label class="field">Thao tác
+            <label class="field">Tác vụ
               <select id="rc-op">
                 <option value="copy">copy — đẩy nguồn lên remote</option>
                 <option value="copy-down">copy — kéo remote về máy</option>
-                <option value="sync">sync — làm đích giống nguồn</option>
-                <option value="check">check — đối chiếu checksum</option>
-                <option value="hashsum">hashsum MD5 — hash phía nguồn</option>
+                <option value="sync">sync — làm đích giống nguồn (cẩn trọng)</option>
+                <option value="check">check — đối chiếu nguồn và đích</option>
+                <option value="md5sum">md5sum — tính MD5 các file trên remote</option>
+                <option value="lsf">lsf — liệt kê danh sách trên remote</option>
+              </select>
+            </label>
+            <label class="field">Đầu ra dòng lệnh
+              <select id="rc-shell">
+                <option value="ps">PowerShell</option>
+                <option value="cmd">CMD (tự thêm chcp 65001 khi có tiếng Việt/khoảng trắng)</option>
               </select>
             </label>
             <label class="field">Tên remote
               <input id="rc-remote" type="text" value="drive5tb" autocomplete="off">
             </label>
-            <label class="field">Đường dẫn nguồn (máy hoặc thư mục local khi kéo về)
+            <label class="field">Đường dẫn local (nguồn khi đẩy, đích khi kéo về)
               <input id="rc-src" type="text" value="E:\Can-cuu" autocomplete="off">
             </label>
             <label class="field">Thư mục trên Drive
-              <input id="rc-dest" type="text" value="Window-di-dong-bak" autocomplete="off">
+              <input id="rc-dest" type="text" value="AllMyFiles-Tnhan/CNTT/Window-di-động-bak" autocomplete="off">
             </label>
-            <label class="field">Giới hạn băng thông (--bwlimit, ví dụ 8M). Để trống = không giới hạn
-              <input id="rc-bw" type="text" placeholder="8M" autocomplete="off">
+            <label class="field">Giới hạn băng thông tùy chọn (--bwlimit, vd 8.5M)
+              <input id="rc-bw" type="text" placeholder="Để trống hoặc tick 8.5M ở dưới" autocomplete="off">
             </label>
             <label class="field">Chunk upload (--drive-chunk-size)
               <input id="rc-chunk" type="text" value="64M" autocomplete="off">
@@ -356,14 +366,18 @@ chkdsk C: /f</pre>
             <label><input type="checkbox" id="rc-checksum" checked> --checksum (MD5)</label>
             <label><input type="checkbox" id="rc-abuse" checked> --drive-acknowledge-abuse</label>
             <label><input type="checkbox" id="rc-dry"> --dry-run (chạy thử)</label>
+            <label><input type="checkbox" id="rc-bw-preset"> --bwlimit 8.5M</label>
+            <label hidden><input type="checkbox" id="rc-missing-dst"> --missing-on-dst</label>
+            <label hidden><input type="checkbox" id="rc-lsf-dirs" checked> --dirs-only --format "pi"</label>
           </div>
         </form>
+        <div class="callout" id="rc-sync-warn" hidden><strong>Cảnh báo khi dùng sync</strong> <code>rclone sync</code> có thể <b>xóa file thừa ở đích</b> nếu nguồn không còn file đó. Nên tick <code>--dry-run</code> chạy thử trước khi chạy thật.</div>
         <div class="cmd">
-          <header><div><span class="shell">cmd</span> <b>Lệnh sinh ra</b></div>
+          <header><div><span class="shell" id="rc-shell-badge">powershell</span> <b>Lệnh sinh ra</b></div>
             <button type="button" class="copy" id="rc-copy">Copy lệnh</button>
           </header>
           <pre id="rc-out"></pre>
-          <p class="note">Lần đầu trên máy mới: <code>rclone config</code> rồi tạo remote Drive tên <code>drive5tb</code>. File .tib lớn nên để <code>--drive-chunk-size 64M</code> trở lên. Sau copy, chạy khối <code>rclone check</code> ở dưới để đối MD5.</p>
+          <p class="note">Lần đầu trên máy mới: <code>rclone config</code> rồi tạo remote Drive tên <code>drive5tb</code>. File .tib lớn nên để <code>--drive-chunk-size 64M</code> trở lên.</p>
         </div>
       </article>
       <article class="card">
@@ -387,10 +401,13 @@ rclone hashsum MD5 "E:\Can-cuu"</pre>
     <section class="panel" id="panel-drive">
       <article class="card">
         <h3>Kho Google Drive 5TB</h3>
-        <p class="sub">Folder mặc định <code>Window-di-động-bak</code> (<code>1L2mSdkbeMJ3dkmVvUZpiR3WP7cIzLlYd</code>). Thêm ISO Boot, Tools Cứu Hộ, Driver trong <code>js/gdrive-config.js</code> hoặc ô Cài đặt theo dạng <code>Tên|FolderID</code>. API key không ghi vào git: nút Cài đặt lưu vào <code>localStorage</code>.</p>
+        <p class="sub">Thư mục mặc định: <code>Window-di-động-bak</code> và <code>Tools Cứu Hộ</code> (<code>Rescue-Tools</code>). Thêm thư mục khác trong <code>js/gdrive-config.js</code> hoặc nút Cài đặt theo dạng <code>Tên|FolderID</code>. API key không ghi vào git: chỉ lưu trong <code>localStorage</code>.</p>
         <div class="btn-row">
           <button type="button" class="btn" id="drive-refresh">Làm mới</button>
-          <a class="btn-amber" href="https://drive.google.com/drive/folders/1L2mSdkbeMJ3dkmVvUZpiR3WP7cIzLlYd" target="_blank" rel="noopener">Mở thư mục .tib</a>
+          <div class="btn-row" id="drive-quick-links"></div>
+        </div>
+        <div class="drive-toolbar">
+          <input type="search" id="drive-search" placeholder="Tìm nhanh theo tên file hoặc thư mục con…" autocomplete="off" aria-label="Tìm file trên Drive">
           <label class="flags"><input type="checkbox" id="show-all-files"> Hiện mọi loại file</label>
         </div>
         <p class="status" id="drive-status">Chưa tải.</p>
@@ -405,8 +422,165 @@ rclone hashsum MD5 "E:\Can-cuu"</pre>
         <p class="sub">Công cụ cứu hộ Windows miễn phí / mã nguồn mở, ưu tiên bản portable chạy ngay. Nút <b>GitHub Releases</b> luôn trỏ bản mới nhất; nút <b>curl</b> sinh lệnh PowerShell tự truy vấn GitHub API để tải asset mới nhất; nút <b>winget</b> để cài bằng Windows Package Manager.</p>
         <div class="callout info"><strong>Lọc theo nhóm</strong> Bấm một nhóm để chỉ hiện các app thuộc nhóm đó. Thẻ ghi rõ công cụ có chạy được trong WinPE hay không — WinPE thiếu .NET Desktop Runtime nên các app WPF (LibreHardwareMonitor, bootcuuhoTNhan) chỉ chạy trên Windows đầy đủ.</div>
         <div class="filter-bar" id="apps-filter" role="group" aria-label="Lọc theo nhóm chức năng"></div>
+        <div class="apps-script-bar" id="apps-script-bar">
+          <button type="button" class="btn-ghost" id="apps-select-all">Chọn tất cả</button>
+          <button type="button" class="btn-ghost" id="apps-select-none">Bỏ chọn</button>
+          <button type="button" class="btn-amber" id="apps-download-ps1" disabled>Tải script download-rescue.ps1 (0 đã chọn)</button>
+        </div>
         <div class="apps-grid" id="apps-grid"></div>
         <p class="status" id="apps-status">Đang tải…</p>
+      </article>
+    </section>
+
+    <section class="panel" id="panel-net">
+      <article class="card">
+        <h3>Máy tính Subnet / CIDR (IPv4)</h3>
+        <p class="sub">Chạy hoàn toàn offline. Nhập dạng <code>IP/prefix</code> (0–32), hỗ trợ chuẩn cả <code>/31</code> (RFC 3021 P2P) và <code>/32</code> (host đơn).</p>
+        <div class="drive-toolbar" style="margin-top:0">
+          <input type="text" id="subnet-input" value="192.168.1.10/24" placeholder="192.168.1.10/24" autocomplete="off" aria-label="Địa chỉ IPv4 CIDR">
+          <button type="button" class="btn" id="subnet-copy" data-copy="">Copy kết quả</button>
+        </div>
+        <div class="filter-bar" style="margin-top:8px">
+          <button type="button" class="chip" data-subnet-sample="192.168.1.10/24">192.168.1.10/24</button>
+          <button type="button" class="chip" data-subnet-sample="10.0.0.50/26">10.0.0.50/26</button>
+          <button type="button" class="chip" data-subnet-sample="172.16.10.5/30">172.16.10.5/30</button>
+          <button type="button" class="chip" data-subnet-sample="192.168.100.1/31">192.168.100.1/31</button>
+          <button type="button" class="chip" data-subnet-sample="10.10.10.1/32">10.10.10.1/32</button>
+        </div>
+        <p class="status err" id="subnet-err" hidden></p>
+        <div class="subnet-grid" id="subnet-out"></div>
+      </article>
+
+      <article class="card">
+        <h3>Mạng &amp; DNS — lệnh kiểm tra nhanh</h3>
+        <p class="sub">Các lệnh chẩn đoán mạng có sẵn trên Windows / PowerShell. Đổi địa chỉ mẫu <code>192.168.1.1</code> hoặc <code>8.8.8.8</code> theo mạng đang xử lý.</p>
+        <div class="cmd">
+          <header><div><span class="shell">cmd</span> <b>Xem IP, Gateway, DNS &amp; xả DNS cache</b></div>
+            <button type="button" class="copy" data-copy="ipconfig /all&#10;ipconfig /flushdns">Copy lệnh</button>
+          </header>
+          <pre>ipconfig /all
+ipconfig /flushdns</pre>
+        </div>
+        <div class="cmd">
+          <header><div><span class="shell">powershell</span> <b>Kiểm tra kết nối cổng TCP (Test-NetConnection)</b></div>
+            <button type="button" class="copy" data-copy="Test-NetConnection -ComputerName 192.168.1.1 -Port 443&#10;Test-NetConnection -ComputerName 8.8.8.8 -Port 53">Copy lệnh</button>
+          </header>
+          <pre>Test-NetConnection -ComputerName 192.168.1.1 -Port 443
+Test-NetConnection -ComputerName 8.8.8.8 -Port 53</pre>
+        </div>
+        <div class="cmd">
+          <header><div><span class="shell">cmd</span> <b>Bảng ARP &amp; bảng định tuyến (route)</b></div>
+            <button type="button" class="copy" data-copy="arp -a&#10;route print">Copy lệnh</button>
+          </header>
+          <pre>arp -a
+route print</pre>
+        </div>
+        <div class="cmd">
+          <header><div><span class="shell">cmd (admin)</span> <b>Đặt lại Winsock khi mất mạng bất thường</b></div>
+            <button type="button" class="copy" data-copy="netsh winsock reset&#10;netsh int ip reset">Copy lệnh</button>
+          </header>
+          <pre>netsh winsock reset
+netsh int ip reset</pre>
+          <p class="note">Chạy bằng quyền Administrator, sau đó khởi động lại máy để áp dụng.</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Máy in Windows &amp; USB Token / Chứng thư số</h3>
+        <div class="grid-2">
+          <div>
+            <h3>Xử lý máy in Windows</h3>
+            <ol class="check-list">
+              <li><input type="checkbox" data-check="net-print-1"><span>Kẹt lệnh in: dừng dịch vụ <code>Spooler</code>, xóa file trong <code>C:\Windows\System32\spool\PRINTERS</code>, rồi bật lại.</span></li>
+              <li><input type="checkbox" data-check="net-print-2"><span>Mở <code>printui.exe /s</code> (tab Drivers) để gỡ driver trùng hoặc driver cũ gây lỗi văng ứng dụng.</span></li>
+              <li><input type="checkbox" data-check="net-print-3"><span>Cài đặt in 2 mặt (duplex) hay bị tự reset: kiểm tra Port, chuyển từ <b>WSD Port</b> sang <b>Standard TCP/IP Port</b> trỏ IP tĩnh của máy in.</span></li>
+            </ol>
+            <div class="cmd">
+              <header><div><span class="shell">cmd (admin)</span> <b>Xóa cache Print Spooler an toàn</b></div>
+                <button type="button" class="copy" data-copy="net stop spooler&#10;del /Q /F %systemroot%\System32\spool\PRINTERS\*&#10;net start spooler">Copy lệnh</button>
+              </header>
+              <pre>net stop spooler
+del /Q /F %systemroot%\System32\spool\PRINTERS\*
+net start spooler</pre>
+            </div>
+            <div class="cmd">
+              <header><div><span class="shell">cmd</span> <b>Mở Print Server Properties dọn driver</b></div>
+                <button type="button" class="copy" data-copy="printui.exe /s">Copy lệnh</button>
+              </header>
+              <pre>printui.exe /s</pre>
+            </div>
+          </div>
+
+          <div>
+            <h3>Checklist USB Token / Chứng thư số</h3>
+            <ol class="check-list">
+              <li><input type="checkbox" data-check="net-token-1"><span>Kiểm tra Device Manager xem máy đã nhận thiết bị USB / Smart Card Reader, thử đổi cổng USB trực tiếp trên mainboard.</span></li>
+              <li><input type="checkbox" data-check="net-token-2"><span>Kiểm tra dịch vụ nền (<code>Smart Card / SCardSvr</code> và service/plugin ký số của nhà cung cấp) đang ở trạng thái <b>Running</b>.</span></li>
+              <li><input type="checkbox" data-check="net-token-3"><span>Mở <code>certmgr.msc</code> kiểm tra hạn chứng thư số, chuỗi chứng thư (CA) và đồng hồ hệ thống đúng ngày giờ.</span></li>
+              <li><input type="checkbox" data-check="net-token-4"><span>Thử trên trình duyệt khác (Edge/Chrome/Firefox chế độ ẩn danh) để loại trừ xung đột extension/cache.</span></li>
+              <li><input type="checkbox" data-check="net-token-5"><span>Chạy phần mềm quản lý Token / trình ký bằng <b>Run as administrator</b> khi cài driver hoặc cập nhật plugin.</span></li>
+            </ol>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Bảng tra cổng dịch vụ phổ biến</h3>
+        <div class="table-wrap">
+          <table class="port-table">
+            <thead>
+              <tr><th>Cổng</th><th>Giao thức</th><th>Dịch vụ</th><th>Ghi chú thực chiến</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>22</code></td><td>TCP</td><td>SSH / SFTP</td><td>Quản trị từ xa Linux, switch/router, truyền file bảo mật</td></tr>
+              <tr><td><code>53</code></td><td>UDP / TCP</td><td>DNS</td><td>Phân giải tên miền (TCP dùng cho zone transfer / gói lớn)</td></tr>
+              <tr><td><code>80</code></td><td>TCP</td><td>HTTP</td><td>Web thường / chuyển hướng sang HTTPS</td></tr>
+              <tr><td><code>443</code></td><td>TCP / UDP</td><td>HTTPS</td><td>Web bảo mật TLS, API, QUIC (HTTP/3 qua UDP)</td></tr>
+              <tr><td><code>445</code></td><td>TCP</td><td>SMB</td><td>Chia sẻ file &amp; máy in mạng Windows (LAN)</td></tr>
+              <tr><td><code>554</code></td><td>TCP / UDP</td><td>RTSP</td><td>Luồng video camera IP / NVR</td></tr>
+              <tr><td><code>3306</code></td><td>TCP</td><td>MySQL / MariaDB</td><td>Cơ sở dữ liệu MySQL</td></tr>
+              <tr><td><code>3389</code></td><td>TCP / UDP</td><td>RDP</td><td>Remote Desktop Windows</td></tr>
+              <tr><td><code>5060</code></td><td>UDP / TCP</td><td>SIP</td><td>Tổng đài IP / điện thoại VoIP</td></tr>
+              <tr><td><code>8080 / 8443</code></td><td>TCP</td><td>Web / Proxy</td><td>Cổng web quản trị nội bộ, HTTP/HTTPS proxy</td></tr>
+              <tr><td><code>9100</code></td><td>TCP</td><td>Raw Print (JetDirect)</td><td>In mạng trực tiếp qua Standard TCP/IP Port</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Nhật ký cứu hộ cá nhân (chỉ lưu trên trình duyệt này)</h3>
+        <p class="sub">Dữ liệu chỉ nằm trong <code>localStorage</code> của máy hiện tại, không gửi đi đâu. Dùng để ghi nhanh ca xử lý và xuất file <code>.md</code> / <code>.txt</code>.</p>
+        <form class="builder" id="log-form">
+          <div class="grid-2">
+            <label class="field">Tên máy / thiết bị
+              <input id="log-host" type="text" placeholder="VD: PC-KeToan-01 / Laptop-Khach" autocomplete="off">
+            </label>
+            <label class="field">Trạng thái
+              <select id="log-status">
+                <option value="Đã xong">Đã xong</option>
+                <option value="Đang xử lý">Đang xử lý</option>
+                <option value="Theo dõi">Theo dõi</option>
+              </select>
+            </label>
+            <label class="field">Triệu chứng
+              <input id="log-symptom" type="text" placeholder="VD: Không vào Windows, mất EFI" autocomplete="off">
+            </label>
+            <label class="field">File backup / MD5 (nếu có)
+              <input id="log-backup" type="text" placeholder="VD: windidong-bak_full_b1_s1_v1.tib" autocomplete="off">
+            </label>
+          </div>
+          <label class="field">Cách đã xử lý
+            <textarea id="log-action" placeholder="VD: Tạo lại EFI 100MB FAT32, chạy bcdboot C:\Windows /s S: /f UEFI, kiểm tra SMART SSD OK."></textarea>
+          </label>
+          <div class="btn-row">
+            <button type="submit" class="btn" id="log-submit">Lưu bản ghi</button>
+            <button type="button" class="btn-ghost" id="log-cancel-edit" hidden>Hủy sửa</button>
+            <button type="button" class="btn-ghost" id="log-export-md">Xuất .md</button>
+            <button type="button" class="btn-ghost" id="log-export-txt">Xuất .txt</button>
+          </div>
+        </form>
+        <div id="log-list" class="log-list"></div>
       </article>
     </section>
   </main>
@@ -441,8 +615,37 @@ rclone hashsum MD5 "E:\Can-cuu"</pre>
         <button class="btn-ghost" type="button" id="clear-key">Xóa API key</button>
         <button class="btn-ghost" type="button" id="close-settings">Đóng</button>
       </div>
+      <div class="settings-io">
+        <h4>Chuyển cấu hình giữa PC / WinPE / iPhone</h4>
+        <p class="sub">Mặc định file JSON chỉ gồm <code>remoteName</code> và danh sách folder thêm tay (không chứa API key).</p>
+        <label class="io-warn"><input type="checkbox" id="export-include-key"> <span>Kèm API key khi xuất — <b>cảnh báo bảo mật:</b> file JSON sẽ chứa key dạng văn bản rõ, chỉ chuyển riêng giữa thiết bị cá nhân, không gửi công khai hay commit lên Git.</span></label>
+        <div class="btn-row">
+          <button class="btn-ghost" type="button" id="export-config">Xuất JSON</button>
+          <button class="btn-ghost" type="button" id="import-config-btn">Nhập JSON</button>
+          <input type="file" id="import-config-file" accept="application/json,.json" hidden>
+        </div>
+      </div>
+      <div class="settings-io">
+        <h4>Cập nhật ứng dụng (PWA)</h4>
+        <div class="btn-row">
+          <button class="btn-ghost" type="button" id="check-update">Kiểm tra bản mới</button>
+          <button class="btn-amber" type="button" id="reload-app" hidden>Tải lại ngay</button>
+        </div>
+        <p class="status" id="sw-update-status">Bấm để kiểm tra Service Worker có bản mới hay không.</p>
+      </div>
       <p class="sub">Tạo key tại Google Cloud Console, bật Drive API, hạn chế key theo API. Thư mục Drive phải ở chế độ ai có liên kết đều xem được thì key mới liệt kê được file.</p>
     </form>
+  </div>
+
+  <div class="modal" id="search-modal" hidden>
+    <div class="dialog search-dialog" role="dialog" aria-modal="true" aria-label="Tìm kiếm nhanh toàn trang">
+      <div class="search-head">
+        <input type="search" id="search-input" placeholder="Tìm lệnh, checklist, app, file Drive… (hỗ trợ gõ không dấu)" autocomplete="off">
+        <button type="button" class="btn-ghost" id="search-close">Đóng</button>
+      </div>
+      <div class="search-results" id="search-results" role="listbox"></div>
+      <p class="meta" style="margin:8px 0 0">Phím tắt: <code>Ctrl+K</code> mở/đóng · <code>↑</code> <code>↓</code> chọn · <code>Enter</code> đi tới · <code>Esc</code> thoát.</p>
+    </div>
   </div>
   <div class="toast" id="toast" hidden>Đã copy</div>
 
@@ -450,5 +653,7 @@ rclone hashsum MD5 "E:\Can-cuu"</pre>
   <script src="js/gdrive.js"></script>
   <script src="js/rescue-apps.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/network-tools.js"></script>
+  <script src="js/search.js"></script>
 </body>
 </html>

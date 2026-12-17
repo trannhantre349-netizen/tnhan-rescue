@@ -138,6 +138,9 @@
     }
   ];
 
+  const selected = new Set();
+  let currentFilter = "all";
+
   function $(id) { return document.getElementById(id); }
 
   function esc(s) {
@@ -157,9 +160,105 @@
     return "";
   }
 
+  function psSingleQuote(s) {
+    return "'" + String(s == null ? "" : s).replace(/'/g, "''") + "'";
+  }
+
+  function buildPs1Script(appList) {
+    const list = (appList && appList.length) ? appList : [];
+    const lines = [
+      "# TNhan Rescue Hub - Script tai cong cu cuu ho tu dong (PowerShell)",
+      "# Tao luc: " + new Date().toISOString(),
+      "# Luu y: GitHub API khong dang nhap gioi han ~60 request/gio theo IP.",
+      "#        Neu gap loi 403 rate limit, doi ~1 gio hoac tai tay theo link Releases.",
+      "",
+      "$ErrorActionPreference = 'Stop'",
+      "$OutDir = 'D:\\Rescue-Tools'",
+      "New-Item -ItemType Directory -Force -Path $OutDir | Out-Null",
+      "Write-Host ('Thu muc dich: ' + $OutDir) -ForegroundColor Cyan",
+      ""
+    ];
+
+    list.forEach((app, i) => {
+      const idx = "[" + (i + 1) + "/" + list.length + "] " + app.name;
+      lines.push("# --- " + app.name + " ---");
+      lines.push("Write-Host " + psSingleQuote("==> " + idx) + " -ForegroundColor Yellow");
+
+      if (app.ghRepo && app.ghPattern) {
+        lines.push("try {");
+        lines.push("  $rel = Invoke-RestMethod -Uri " + psSingleQuote("https://api.github.com/repos/" + app.ghRepo + "/releases/latest") + " -Headers @{ 'User-Agent' = 'TNhan-Rescue-Hub' }");
+        lines.push("  $asset = $rel.assets | Where-Object { $_.name -match " + psSingleQuote(app.ghPattern) + " } | Select-Object -First 1");
+        lines.push("  if (-not $asset) { throw " + psSingleQuote("Khong tim thay asset khop mau: " + app.ghPattern) + " }");
+        lines.push("  $dest = Join-Path $OutDir $asset.name");
+        lines.push("  curl.exe -L --fail -o $dest $asset.browser_download_url");
+        lines.push("  if ($LASTEXITCODE -ne 0) { throw ('curl.exe that bai, exit code ' + $LASTEXITCODE) }");
+        lines.push("  Write-Host ('  OK: ' + $dest) -ForegroundColor Green");
+        lines.push("} catch {");
+        lines.push("  Write-Warning ('  Loi tai " + app.name.replace(/'/g, "''") + ": ' + $_.Exception.Message)");
+        lines.push("  Write-Host " + psSingleQuote("  Tai tay tai: " + app.releases) + " -ForegroundColor DarkYellow");
+        lines.push("}");
+      } else if (app.curl) {
+        const urlMatch = app.curl.match(/"(https?:\/\/[^"]+)"/);
+        const outMatch = app.curl.match(/-o\s+(\S+)/);
+        const directUrl = urlMatch ? urlMatch[1] : app.releases;
+        const fileName = outMatch ? outMatch[1].replace(/^["']|["']$/g, "") : (app.name.replace(/\s+/g, "-") + ".zip");
+        lines.push("try {");
+        lines.push("  $dest = Join-Path $OutDir " + psSingleQuote(fileName));
+        lines.push("  curl.exe -L --fail -o $dest " + psSingleQuote(directUrl));
+        lines.push("  if ($LASTEXITCODE -ne 0) { throw ('curl.exe that bai, exit code ' + $LASTEXITCODE) }");
+        lines.push("  Write-Host ('  OK: ' + $dest) -ForegroundColor Green");
+        lines.push("} catch {");
+        lines.push("  Write-Warning ('  Loi tai " + app.name.replace(/'/g, "''") + ": ' + $_.Exception.Message)");
+        lines.push("  Write-Host " + psSingleQuote("  Tai tay tai: " + app.releases) + " -ForegroundColor DarkYellow");
+        lines.push("}");
+      } else {
+        lines.push("Write-Host " + psSingleQuote("  [Tai thu cong] Khong co asset GitHub API tu dong: " + app.releases) + " -ForegroundColor DarkYellow");
+        if (app.winget) {
+          lines.push("# Tuy chon cai bang winget (bo dau # neu chay tren Windows day du):");
+          lines.push("# winget install --id " + app.winget + " -e");
+        }
+      }
+      lines.push("");
+    });
+
+    lines.push("Write-Host 'Hoan tat! Kiem tra file trong: ' -NoNewline -ForegroundColor Cyan");
+    lines.push("Write-Host $OutDir -ForegroundColor Green");
+    return lines.join("\r\n") + "\r\n";
+  }
+
+  function updateScriptBar() {
+    const btn = $("apps-download-ps1");
+    if (!btn) return;
+    const n = selected.size;
+    btn.textContent = "Tải script download-rescue.ps1 (" + n + " đã chọn)";
+    btn.disabled = n === 0;
+  }
+
+  function downloadPs1() {
+    const chosen = APPS.filter((a) => selected.has(a.name));
+    if (!chosen.length) {
+      if (window.TNhanApp && window.TNhanApp.toast) window.TNhanApp.toast("Hãy chọn ít nhất 1 app trước khi xuất .ps1");
+      return;
+    }
+    const content = buildPs1Script(chosen);
+    const blob = new Blob(["\uFEFF", content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "download-rescue.ps1";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (window.TNhanApp && window.TNhanApp.toast) {
+      window.TNhanApp.toast("Đã xuất download-rescue.ps1 (" + chosen.length + " app)");
+    }
+  }
+
   function cardHtml(app) {
     const wp = WINPE[app.winpe] || WINPE.na;
     const curl = curlFor(app);
+    const isChecked = selected.has(app.name);
     const buttons = [
       "<a class='btn' href='" + esc(app.releases) + "' target='_blank' rel='noopener'>" +
         esc(app.releasesLabel || "GitHub Releases") + "</a>"
@@ -174,9 +273,11 @@
     if (app.repo && app.repo !== app.releases) {
       buttons.push("<a class='btn-ghost' href='" + esc(app.repo) + "' target='_blank' rel='noopener'>Repo</a>");
     }
-    return "<article class='card app-card' data-group='" + esc(app.group) + "'>" +
-      "<div class='app-head'><h3>" + esc(app.name) + "</h3>" +
-      "<span class='badge " + wp.cls + "'>" + esc(wp.label) + "</span></div>" +
+    return "<article class='card app-card" + (isChecked ? " selected" : "") + "' data-group='" + esc(app.group) + "' data-app-name='" + esc(app.name) + "'>" +
+      "<div class='app-head'>" +
+        "<label class='app-check'><input type='checkbox' data-app-select='" + esc(app.name) + "'" + (isChecked ? " checked" : "") + "><h3>" + esc(app.name) + "</h3></label>" +
+        "<span class='badge " + wp.cls + "'>" + esc(wp.label) + "</span>" +
+      "</div>" +
       "<p class='sub'>" + esc(app.desc) + "</p>" +
       "<p class='note'><strong>Lưu ý:</strong> " + esc(app.note) + "</p>" +
       "<div class='btn-row'>" + buttons.join("") + "</div>" +
@@ -184,37 +285,74 @@
   }
 
   function render(filter) {
+    currentFilter = filter || "all";
     const mount = $("apps-grid");
     const status = $("apps-status");
     if (!mount) return;
-    const list = APPS.filter((a) => filter === "all" || a.group === filter);
+    const list = APPS.filter((a) => currentFilter === "all" || a.group === currentFilter);
     mount.innerHTML = list.length
       ? list.map(cardHtml).join("")
       : "<p class='apps-empty'>Không có app trong nhóm này.</p>";
     if (status) {
-      const label = (GROUPS.filter((g) => g.id === filter)[0] || GROUPS[0]).label;
+      const label = (GROUPS.filter((g) => g.id === currentFilter)[0] || GROUPS[0]).label;
       status.textContent = "Đang hiện " + list.length + " / " + APPS.length + " app — nhóm: " + label + ".";
     }
     Array.prototype.forEach.call(document.querySelectorAll("#apps-filter .chip"), (chip) => {
-      chip.setAttribute("aria-pressed", chip.dataset.filter === filter ? "true" : "false");
+      chip.setAttribute("aria-pressed", chip.dataset.filter === currentFilter ? "true" : "false");
     });
+    updateScriptBar();
   }
 
   function bindFilter() {
     const bar = $("apps-filter");
-    if (!bar) return;
-    bar.innerHTML = GROUPS.map((g) =>
-      "<button type='button' class='chip' data-filter='" + esc(g.id) + "' aria-pressed='" +
-      (g.id === "all" ? "true" : "false") + "'>" + esc(g.label) + "</button>"
-    ).join("");
-    bar.addEventListener("click", (ev) => {
-      const chip = ev.target.closest(".chip");
-      if (chip) render(chip.dataset.filter);
-    });
+    if (bar) {
+      bar.innerHTML = GROUPS.map((g) =>
+        "<button type='button' class='chip' data-filter='" + esc(g.id) + "' aria-pressed='" +
+        (g.id === "all" ? "true" : "false") + "'>" + esc(g.label) + "</button>"
+      ).join("");
+      bar.addEventListener("click", (ev) => {
+        const chip = ev.target.closest(".chip");
+        if (chip) render(chip.dataset.filter);
+      });
+    }
+
+    const grid = $("apps-grid");
+    if (grid) {
+      grid.addEventListener("change", (ev) => {
+        const box = ev.target.closest("input[data-app-select]");
+        if (!box) return;
+        const name = box.dataset.appSelect;
+        if (box.checked) selected.add(name);
+        else selected.delete(name);
+        const card = box.closest(".app-card");
+        if (card) card.classList.toggle("selected", box.checked);
+        updateScriptBar();
+      });
+    }
+
+    const selAll = $("apps-select-all");
+    if (selAll) {
+      selAll.addEventListener("click", () => {
+        APPS.filter((a) => currentFilter === "all" || a.group === currentFilter)
+          .forEach((a) => selected.add(a.name));
+        render(currentFilter);
+      });
+    }
+    const selNone = $("apps-select-none");
+    if (selNone) {
+      selNone.addEventListener("click", () => {
+        selected.clear();
+        render(currentFilter);
+      });
+    }
+    const dlBtn = $("apps-download-ps1");
+    if (dlBtn) {
+      dlBtn.addEventListener("click", downloadPs1);
+    }
   }
 
   bindFilter();
   render("all");
 
-  window.TNhanApps = { render: render, apps: APPS };
+  window.TNhanApps = { render: render, apps: APPS, buildPs1: buildPs1Script, selected: selected };
 })();

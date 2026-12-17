@@ -1,4 +1,4 @@
-const CACHE = "tnhan-rescue-v6";
+const CACHE = "tnhan-rescue-v8";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,6 +7,8 @@ const ASSETS = [
   "./js/gdrive.js",
   "./js/gdrive-config.js",
   "./js/rescue-apps.js",
+  "./js/network-tools.js",
+  "./js/search.js",
   "./data/fallback-drive.json",
   "./manifest.json",
   "./icons/logo.svg",

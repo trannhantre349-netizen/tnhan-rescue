@@ -1,0 +1,18 @@
+# Thư mục thừa / ảnh chụp tạm
+.trae-html-share-packages/
+.screenshots/
+
+# Thông tin nhạy cảm / key / cấu hình cá nhân
+rclone.conf
+*.key
+*.pem
+.env
+.env.*
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.log

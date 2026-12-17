@@ -1,0 +1,298 @@
+(function () {
+  let activeIndex = 0;
+  let lastMatches = [];
+
+  function $(id) { return document.getElementById(id); }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function normText(s) {
+    return String(s || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d");
+  }
+
+  function tabLabelMap() {
+    const map = Object.create(null);
+    document.querySelectorAll(".tab[data-tab]").forEach((btn) => {
+      map[btn.dataset.tab] = btn.textContent.trim();
+    });
+    return map;
+  }
+
+  function buildIndex() {
+    const labels = tabLabelMap();
+    const items = [];
+
+    // 1. Tiêu đề card, lệnh & checklist trên mọi tab
+    document.querySelectorAll(".panel[id^='panel-']").forEach((panel) => {
+      const tabId = panel.id.replace("panel-", "");
+      const tabName = labels[tabId] || tabId;
+
+      panel.querySelectorAll("article.card").forEach((card) => {
+        const h3 = card.querySelector("h3");
+        const sub = card.querySelector(".sub");
+        if (h3) {
+          const title = h3.textContent.trim();
+          const desc = sub ? sub.textContent.trim() : "";
+          items.push({
+            kind: "Mục",
+            tabId: tabId,
+            tabName: tabName,
+            title: title,
+            snippet: desc.slice(0, 110),
+            searchText: normText(title + " " + desc + " " + tabName),
+            targetEl: card,
+            copy: ""
+          });
+        }
+
+        card.querySelectorAll(".cmd").forEach((cmdBox) => {
+          const titleEl = cmdBox.querySelector("header b");
+          const preEl = cmdBox.querySelector("pre");
+          const copyBtn = cmdBox.querySelector("[data-copy]");
+          const title = titleEl ? titleEl.textContent.trim() : "Lệnh";
+          const code = (copyBtn && copyBtn.dataset.copy) || (preEl ? preEl.textContent.trim() : "");
+          if (!code) return;
+          items.push({
+            kind: "Lệnh",
+            tabId: tabId,
+            tabName: tabName,
+            title: title,
+            snippet: code.replace(/\s+/g, " ").slice(0, 100),
+            searchText: normText(title + " " + code + " " + tabName),
+            targetEl: cmdBox,
+            copy: code
+          });
+        });
+
+        card.querySelectorAll(".check-list li").forEach((li) => {
+          const txt = li.textContent.trim();
+          if (!txt) return;
+          items.push({
+            kind: "Checklist",
+            tabId: tabId,
+            tabName: tabName,
+            title: txt.slice(0, 90),
+            snippet: h3 ? h3.textContent.trim() : "",
+            searchText: normText(txt + " " + (h3 ? h3.textContent : "")),
+            targetEl: li,
+            copy: ""
+          });
+        });
+      });
+    });
+
+    // 2. Danh sách app ở Tab 6
+    if (window.TNhanApps && Array.isArray(window.TNhanApps.apps)) {
+      window.TNhanApps.apps.forEach((app) => {
+        const wingetCmd = app.winget ? ("winget install --id " + app.winget + " -e") : "";
+        items.push({
+          kind: "App",
+          tabId: "apps",
+          tabName: labels.apps || "6 · Kho App (GitHub)",
+          title: app.name,
+          snippet: app.desc.slice(0, 110),
+          searchText: normText(app.name + " " + app.desc + " " + app.note + " " + (app.winget || "")),
+          appName: app.name,
+          copy: wingetCmd
+        });
+      });
+    }
+
+    // 3. Dữ liệu Drive đang có trong cache RAM (Tab 5)
+    if (window.TNhanDrive && typeof window.TNhanDrive.getItems === "function") {
+      window.TNhanDrive.getItems().forEach((d) => {
+        items.push({
+          kind: d.isFolder ? "Thư mục Drive" : "File Drive",
+          tabId: "drive",
+          tabName: labels.drive || "5 · Drive 5TB",
+          title: d.name,
+          snippet: d.folderName + (d.isFolder ? "" : " · " + d.size),
+          searchText: normText(d.name + " " + d.folderName + " " + (d.md5Checksum || "")),
+          driveQuery: d.name,
+          copy: d.rcloneCmd || ""
+        });
+      });
+    }
+
+    return items;
+  }
+
+  function filterItems(query, index) {
+    const q = normText(String(query || "").trim());
+    if (!q) return index.slice(0, 14);
+    const tokens = q.split(/\s+/).filter(Boolean);
+    return index.filter((item) => tokens.every((t) => item.searchText.indexOf(t) !== -1)).slice(0, 24);
+  }
+
+  function highlightEl(el) {
+    if (!el) return;
+    try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { /* ignore */ }
+    el.classList.remove("search-hit");
+    void el.offsetWidth;
+    el.classList.add("search-hit");
+    setTimeout(() => el.classList.remove("search-hit"), 1800);
+  }
+
+  function jumpToItem(item) {
+    if (!item) return;
+    closeModal();
+    if (window.TNhanApp && window.TNhanApp.switchTab) {
+      window.TNhanApp.switchTab(item.tabId);
+    }
+    if (item.tabId === "apps" && item.appName) {
+      if (window.TNhanApps && window.TNhanApps.render) window.TNhanApps.render("all");
+      const card = document.querySelector(".app-card[data-app-name='" + CSS.escape(item.appName) + "']");
+      highlightEl(card);
+      return;
+    }
+    if (item.tabId === "drive" && item.driveQuery) {
+      const searchEl = $("drive-search");
+      if (searchEl) {
+        searchEl.value = item.driveQuery;
+        if (window.TNhanDrive && window.TNhanDrive.render) window.TNhanDrive.render();
+      }
+      highlightEl($("drive-list"));
+      return;
+    }
+    if (item.targetEl) {
+      highlightEl(item.targetEl);
+    }
+  }
+
+  function renderResults() {
+    const input = $("search-input");
+    const mount = $("search-results");
+    if (!input || !mount) return;
+    const index = buildIndex();
+    lastMatches = filterItems(input.value, index);
+    if (activeIndex >= lastMatches.length) activeIndex = 0;
+
+    if (!lastMatches.length) {
+      mount.innerHTML = "<p class='status' style='padding:10px'>Không tìm thấy kết quả phù hợp.</p>";
+      return;
+    }
+
+    mount.innerHTML = lastMatches.map((item, idx) => {
+      const activeCls = idx === activeIndex ? " active" : "";
+      const copyBtn = item.copy
+        ? "<button type='button' class='btn-ghost search-copy-btn' data-search-copy='" + idx + "'>Copy</button>"
+        : "";
+      return "<div class='search-row" + activeCls + "' role='option' aria-selected='" + (idx === activeIndex ? "true" : "false") + "' data-search-idx='" + idx + "'>" +
+        "<div class='search-main'>" +
+          "<div class='search-title'><span class='badge'>" + esc(item.kind) + "</span> " + esc(item.title) + "</div>" +
+          "<div class='meta'>" + esc(item.tabName) + (item.snippet ? " · " + esc(item.snippet) : "") + "</div>" +
+        "</div>" +
+        copyBtn +
+      "</div>";
+    }).join("");
+  }
+
+  function openModal() {
+    const modal = $("search-modal");
+    const input = $("search-input");
+    if (!modal || !input) return;
+    modal.hidden = false;
+    activeIndex = 0;
+    renderResults();
+    input.focus();
+    input.select();
+  }
+
+  function closeModal() {
+    const modal = $("search-modal");
+    if (modal) modal.hidden = true;
+  }
+
+  function bindEvents() {
+    const openBtn = $("open-search");
+    if (openBtn) openBtn.addEventListener("click", openModal);
+
+    const closeBtn = $("search-close");
+    if (closeBtn) closeBtn.addEventListener("click", closeModal);
+
+    const modal = $("search-modal");
+    if (modal) {
+      modal.addEventListener("click", (ev) => {
+        if (ev.target === modal) closeModal();
+      });
+    }
+
+    const input = $("search-input");
+    if (input) {
+      input.addEventListener("input", () => {
+        activeIndex = 0;
+        renderResults();
+      });
+      input.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          ev.preventDefault();
+          closeModal();
+        } else if (ev.key === "ArrowDown") {
+          ev.preventDefault();
+          if (lastMatches.length) {
+            activeIndex = (activeIndex + 1) % lastMatches.length;
+            renderResults();
+          }
+        } else if (ev.key === "ArrowUp") {
+          ev.preventDefault();
+          if (lastMatches.length) {
+            activeIndex = (activeIndex - 1 + lastMatches.length) % lastMatches.length;
+            renderResults();
+          }
+        } else if (ev.key === "Enter") {
+          ev.preventDefault();
+          if (lastMatches[activeIndex]) jumpToItem(lastMatches[activeIndex]);
+        }
+      });
+    }
+
+    const results = $("search-results");
+    if (results) {
+      results.addEventListener("click", (ev) => {
+        const copyBtn = ev.target.closest("[data-search-copy]");
+        if (copyBtn) {
+          ev.stopPropagation();
+          const item = lastMatches[Number(copyBtn.dataset.searchCopy)];
+          if (item && item.copy && window.TNhanApp && window.TNhanApp.copyText) {
+            window.TNhanApp.copyText(item.copy, copyBtn);
+          }
+          return;
+        }
+        const row = ev.target.closest("[data-search-idx]");
+        if (row) {
+          jumpToItem(lastMatches[Number(row.dataset.searchIdx)]);
+        }
+      });
+    }
+
+    document.addEventListener("keydown", (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && String(ev.key).toLowerCase() === "k") {
+        ev.preventDefault();
+        const m = $("search-modal");
+        if (m && !m.hidden) closeModal();
+        else openModal();
+      } else if (ev.key === "Escape") {
+        const m = $("search-modal");
+        if (m && !m.hidden) closeModal();
+      }
+    });
+  }
+
+  bindEvents();
+
+  window.TNhanSearch = {
+    open: openModal,
+    close: closeModal,
+    normText: normText,
+    filterItems: filterItems,
+    buildIndex: buildIndex
+  };
+})();
