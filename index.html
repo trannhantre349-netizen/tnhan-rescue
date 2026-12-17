@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071018">
+  <meta name="description" content="TNhan Rescue Hub — sổ tay cứu hộ Windows: Ventoy, bcdboot, Acronis .tib, kiểm tra phần cứng và rclone lên Google Drive. Chạy offline.">
+  <title>TNhan Rescue Hub</title>
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    try { if (localStorage.getItem("tnhan-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#boot">
+        <img src="icons/logo.svg" alt="Logo NT">
+        <div>
+          <h1>TNhan Rescue Hub</h1>
+          <p>Sổ tay &amp; kho công cụ cứu hộ máy tính</p>
+        </div>
+      </a>
+      <div class="spacer"></div>
+      <div class="actions">
+        <span class="pill" id="net-badge">Online</span>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-pressed="false">Sáng</button>
+        <button type="button" class="btn-ghost" id="open-settings">Cài đặt</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="kicker">IT SysAdmin · WinPE</div>
+      <h2>Cứu boot, bung backup, kéo dữ liệu — một trang, dùng được khi mất mạng.</h2>
+      <p class="lede">Quy trình dưới đây bám lệnh chính thức của Microsoft (<code>diskpart</code>, <code>bcdboot</code>, <code>bootrec</code>), Ventoy, Rufus và rclone. Đánh dấu checklist được giữ trên máy. Lần mở sau khi đã vào trang lúc có mạng, service worker phục vụ lại toàn bộ sổ tay.</p>
+      <div class="pills">
+        <a class="pill" href="https://github.com/trannhantre349-netizen" target="_blank" rel="noopener">GitHub <strong>TNhan</strong></a>
+        <a class="pill" href="https://github.com/trannhantre349-netizen/Tnhan-hoc-lam-it" target="_blank" rel="noopener">Tnhan-hoc-lam-it</a>
+        <a class="pill" href="https://trannhantre349-netizen.github.io/Tnhan-hoc-lam-it/" target="_blank" rel="noopener">Network City (Pages)</a>
+        <a class="pill" href="https://github.com/trannhantre349-netizen/mynotes-web/tree/main/it-ccna" target="_blank" rel="noopener">it-ccna</a>
+        <a class="pill" href="https://github.com/trannhantre349-netizen/mynotes-web" target="_blank" rel="noopener">mynotes-web</a>
+        <a class="pill" href="https://trannhantre349-netizen.github.io/lay-chua-3d/" target="_blank" rel="noopener">lay-chua-3d</a>
+        <span class="pill warn">bootcuuhoTNhan: repo chưa public</span>
+      </div>
+    </section>
+
+    <nav class="tabbar" aria-label="Phần cứu hộ">
+      <button type="button" class="tab" data-tab="boot" aria-selected="true">1 · USB &amp; Boot</button>
+      <button type="button" class="tab" data-tab="tib" aria-selected="false">2 · Restore .TIB</button>
+      <button type="button" class="tab" data-tab="hw" aria-selected="false">3 · Phần cứng</button>
+      <button type="button" class="tab" data-tab="rclone" aria-selected="false">4 · rclone</button>
+      <button type="button" class="tab" data-tab="drive" aria-selected="false">5 · Drive 5TB</button>
+      <button type="button" class="tab" data-tab="apps" aria-selected="false">6 · Kho App (GitHub)</button>
+    </nav>
+
+    <section class="panel active" id="panel-boot">
+      <article class="card">
+        <h3>USB cứu hộ đa năng — Ventoy + anhdv boot</h3>
+        <p class="sub">Cài Ventoy một lần, sau đó copy ISO/WIM vào phân vùng dữ liệu. Không format lại USB mỗi khi thêm đĩa cứu hộ.</p>
+        <div class="callout info"><strong>Trước khi cài Ventoy</strong> USB sẽ bị xóa toàn bộ. Rút mọi ổ khác để khỏi chọn nhầm đĩa.</div>
+        <ol class="check-list">
+          <li><input type="checkbox" data-check="boot-usb-1"><span>Tải Ventoy bản Windows từ GitHub Releases, giải nén, chạy <code>Ventoy2Disk.exe</code>.</span></li>
+          <li><input type="checkbox" data-check="boot-usb-2"><span>Chọn đúng USB, bấm Install. Phân vùng thứ hai (dung lượng lớn) là nơi chứa ISO.</span></li>
+          <li><input type="checkbox" data-check="boot-usb-3"><span>Copy <code>anhdv-boot.iso</code>, ISO cài Windows, Memtest86+ vào phân vùng đó. Có thể để nhiều file cùng lúc.</span></li>
+          <li><input type="checkbox" data-check="boot-usb-4"><span>BIOS: tắt Secure Boot nếu WinPE không qua được, ưu tiên USB, chế độ UEFI (hoặc Legacy nếu máy đời cũ).</span></li>
+          <li><input type="checkbox" data-check="boot-usb-5"><span>Boot USB, chọn ISO trong menu Ventoy. Trong WinPE, mở CMD bằng quyền admin.</span></li>
+        </ol>
+        <div class="refs">
+          <a href="https://github.com/ventoy/Ventoy" target="_blank" rel="noopener">ventoy/Ventoy</a>
+          <a href="https://www.ventoy.net/en/doc_start.html" target="_blank" rel="noopener">Ventoy — cài lên USB</a>
+          <a href="https://github.com/anhdvboot" target="_blank" rel="noopener">anhdvboot (ISO WinPE)</a>
+          <a href="https://www.ventoy.net" target="_blank" rel="noopener">ventoy.net</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Chỉ cần một ISO — Rufus</h3>
+        <p class="sub">Dùng khi USB dành riêng cho một bộ cài Windows. Rufus ghi đè cả USB.</p>
+        <ol class="check-list">
+          <li><input type="checkbox" data-check="boot-rufus-1"><span>Chọn USB, chọn ISO, Partition scheme GPT nếu máy UEFI.</span></li>
+          <li><input type="checkbox" data-check="boot-rufus-2"><span>Target system: UEFI (non CSM). File system để Rufus tự chọn (FAT32 hoặc NTFS).</span></li>
+          <li><input type="checkbox" data-check="boot-rufus-3"><span>Start và đợi ghi xong. Không rút USB khi thanh tiến trình còn chạy.</span></li>
+        </ol>
+        <div class="refs"><a href="https://github.com/pbatard/rufus" target="_blank" rel="noopener">pbatard/rufus</a></div>
+      </article>
+
+      <article class="card">
+        <h3>Nhận diện EFI / MSR / Windows bằng diskpart</h3>
+        <p class="sub">Trong WinPE, ổ Windows thường không còn là <code>C:</code>. Tìm thư mục <code>Windows</code> trước khi nạp BCD.</p>
+        <div class="callout"><strong>Chọn đúng số đĩa</strong> <code>list disk</code> rồi đối chiếu dung lượng. Sai <code>select disk</code> là mất phân vùng.</div>
+        <div class="cmd">
+          <header><div><span class="shell">diskpart</span> <b>Liệt kê đĩa, phân vùng, volume</b></div>
+            <button type="button" class="copy" data-copy="list disk&#10;select disk 0&#10;list partition&#10;list volume&#10;detail disk">Copy lệnh</button>
+          </header>
+          <pre>list disk
+select disk 0
+list partition
+list volume
+detail disk</pre>
+          <p class="note">GPT chuẩn: EFI System ~100MB FAT32, MSR 16MB (không có chữ cái ổ), Primary NTFS chứa Windows, Recovery tùy máy. MBR cũ không có EFI/MSR.</p>
+        </div>
+        <div class="cmd">
+          <header><div><span class="shell">cmd</span> <b>Tìm thư mục Windows</b></div>
+            <button type="button" class="copy" data-copy="wmic logicaldisk get deviceid,volumename,size,filesystem&#10;dir C:\Windows&#10;dir D:\Windows&#10;dir E:\Windows">Copy lệnh</button>
+          </header>
+          <pre>wmic logicaldisk get deviceid,volumename,size,filesystem
+dir C:\Windows
+dir D:\Windows
+dir E:\Windows</pre>
+          <p class="note">Gõ tiếp các chữ cái ổ cho đến khi thấy <code>Windows\System32</code>. Các lệnh bên dưới giả sử Windows nằm ở <code>C:</code> — đổi chữ cái nếu WinPE gán khác.</p>
+        </div>
+        <div class="cmd">
+          <header><div><span class="shell">diskpart</span> <b>Gán chữ cái cho EFI</b></div>
+            <button type="button" class="copy" data-copy="select disk 0&#10;list partition&#10;select partition 1&#10;assign letter=S&#10;exit">Copy lệnh</button>
+          </header>
+          <pre>select disk 0
+list partition
+select partition 1
+assign letter=S
+exit</pre>
+          <p class="note">Chọn đúng partition có nhãn System / kiểu EFI (thường 100MB), không chọn phân vùng Windows. <code>dir S:\EFI\Microsoft\Boot</code> để xác nhận.</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Nạp lại boot UEFI</h3>
+        <p class="sub"><code>bcdboot</code> chép boot files từ thư mục Windows sang phân vùng EFI và tạo BCD. Đây là đường sửa chuẩn trên máy GPT.</p>
+        <div class="cmd">
+          <header><div><span class="shell">cmd</span> <b>bcdboot UEFI</b></div>
+            <button type="button" class="copy" data-copy="bcdboot C:\Windows /s S: /f UEFI">Copy lệnh</button>
+          </header>
+          <pre>bcdboot C:\Windows /s S: /f UEFI</pre>
+          <p class="note">Thêm <code>/l vi-vn</code> nếu muốn locale tiếng Việt. <code>/f ALL</code> ghi cả bộ UEFI và BIOS khi cần một đĩa boot hai kiểu.</p>
+        </div>
+        <div class="cmd">
+          <header><div><span class="shell">cmd</span> <b>Kiểm tra BCD</b></div>
+            <button type="button" class="copy" data-copy="bcdedit /enum all&#10;bcdedit /enum firmware">Copy lệnh</button>
+          </header>
+          <pre>bcdedit /enum all
+bcdedit /enum firmware</pre>
+        </div>
+        <ol class="check-list">
+          <li><input type="checkbox" data-check="boot-uefi-1"><span>EFI đã có chữ cái (ví dụ S:) và là FAT32.</span></li>
+          <li><input type="checkbox" data-check="boot-uefi-2"><span><code>bcdboot</code> báo <code>Boot files successfully created</code>.</span></li>
+          <li><input type="checkbox" data-check="boot-uefi-3"><span>Tháo USB, boot từ ổ trong, Windows Boot Manager đứng đầu thứ tự UEFI.</span></li>
+        </ol>
+        <div class="refs">
+          <a href="https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bcdboot-command-line-options-techref-di?view=windows-11" target="_blank" rel="noopener">Microsoft Learn — BCDBoot</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Nạp lại boot Legacy / MBR</h3>
+        <p class="sub">Chạy trong Windows Recovery (WinRE), không phải CMD thường của Windows đang chạy. Trên UEFI, <code>bootrec /fixboot</code> hay báo Access is denied — khi đó quay lại <code>bcdboot</code>.</p>
+        <div class="cmd">
+          <header><div><span class="shell">winre</span> <b>bootrec</b></div>
+            <button type="button" class="copy" data-copy="bootrec /fixmbr&#10;bootrec /fixboot&#10;bootrec /scanos&#10;bootrec /rebuildbcd">Copy lệnh</button>
+          </header>
+          <pre>bootrec /fixmbr
+bootrec /fixboot
+bootrec /scanos
+bootrec /rebuildbcd</pre>
+          <p class="note"><code>/fixmbr</code> ghi MBR, không đụng bảng phân vùng. <code>/rebuildbcd</code> quét các bản Windows và hỏi có thêm vào store hay không.</p>
+        </div>
+        <div class="cmd">
+          <header><div><span class="shell">cmd</span> <b>bcdboot BIOS + bootsect</b></div>
+            <button type="button" class="copy" data-copy="bcdboot C:\Windows /s C: /f BIOS&#10;bootsect /nt60 SYS /mbr">Copy lệnh</button>
+          </header>
+          <pre>bcdboot C:\Windows /s C: /f BIOS
+bootsect /nt60 SYS /mbr</pre>
+          <p class="note"><code>bootsect</code> dùng khi <code>/fixboot</code> báo element not found. <code>SYS</code> là phân vùng hệ thống hiện tại.</p>
+        </div>
+        <div class="callout"><strong>Sự cố hay gặp</strong>
+          Access denied trên <code>/fixboot</code>: máy đang UEFI, hãy gán EFI và chạy <code>bcdboot ... /f UEFI</code>.<br>
+          Total identified Windows installations: 0: sai chữ cái ổ, hoặc phân vùng Windows chưa có drive letter.<br>
+          Đĩa GPT nhưng firmware đang CSM/Legacy: chọn lại UEFI trong BIOS, đừng trộn <code>/f BIOS</code> lên đĩa GPT.
+        </div>
+        <div class="refs">
+          <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/bootrec" target="_blank" rel="noopener">Microsoft Learn — bootrec</a>
+          <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/diskpart" target="_blank" rel="noopener">Microsoft Learn — diskpart</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel" id="panel-tib">
+      <article class="card">
+        <h3>Bung <code>windidong-bak_full_b1_s1_v1.tib</code> sang SSD mới</h3>
+        <p class="sub">File .tib là image Acronis True Image. Cần môi trường boot Acronis (hoặc WinPE đã gắn plug-in Acronis), không bung bằng cách copy file vào ổ.</p>
+        <ol class="check-list">
+          <li><input type="checkbox" data-check="tib-1"><span>Ghi nhận dung lượng SSD mới ≥ dung lượng phân vùng đã backup. SSD trống hoặc chấp nhận bị ghi đè.</span></li>
+          <li><input type="checkbox" data-check="tib-2"><span>Để file .tib trên USB khác hoặc trên Drive đã đồng bộ về ổ phụ. Không để image nằm trên chính đĩa đang restore.</span></li>
+          <li><input type="checkbox" data-check="tib-3"><span>Boot USB Acronis / anhdv boot, mở Recovery, chọn file <code>windidong-bak_full_b1_s1_v1.tib</code>.</span></li>
+          <li><input type="checkbox" data-check="tib-4"><span>Chọn đĩa đích. Bật tùy chọn restore theo sector / MBR-GPT nếu bản backup là full disk. Với bản chỉ có phân vùng hệ thống, chỉ map đúng volume Windows.</span></li>
+          <li><input type="checkbox" data-check="tib-5"><span>Sau khi xong, chưa rút đĩa. Kiểm tra trong diskpart: đã có EFI FAT32 chưa, hay chỉ còn mỗi NTFS.</span></li>
+        </ol>
+        <div class="callout info"><strong>Tên file</strong> <code>b1_s1_v1</code> đọc là backup 1, slice 1, version 1. Nếu bộ backup có nhiều slice (.tib + .tib2…), phải có đủ mọi phần thì Acronis mới mở được.</div>
+      </article>
+
+      <article class="card">
+        <h3>Restore xong mà không boot — chỉ còn phân vùng Windows</h3>
+        <p class="sub">Image chỉ chứa ổ C sẽ không có EFI. Đĩa GPT lúc này cần khoảng trống cuối hoặc ngay sau khi shrink để tạo EFI 100MB FAT32 rồi nạp BCD.</p>
+        <div class="cmd">
+          <header><div><span class="shell">diskpart</span> <b>Shrink + tạo EFI và MSR</b></div>
+            <button type="button" class="copy" data-copy="select disk 0&#10;list partition&#10;list volume&#10;select volume C&#10;shrink desired=260&#10;create partition efi size=100&#10;format quick fs=fat32 label=SYSTEM&#10;assign letter=S&#10;create partition msr size=16&#10;list partition&#10;exit">Copy lệnh</button>
+          </header>
+          <pre>select disk 0
+list partition
+list volume
+select volume C
+shrink desired=260
+create partition efi size=100
+format quick fs=fat32 label=SYSTEM
+assign letter=S
+create partition msr size=16
+list partition
+exit</pre>
+          <p class="note">260MB để đủ EFI 100 + MSR 16 và lề. Nếu <code>select volume C</code> sai, chọn số volume của phân vùng Windows vừa restore. Lệnh <code>format</code> chỉ chạy trên phân vùng EFI vừa tạo.</p>
+        </div>
+        <div class="cmd">
+          <header><div><span class="shell">cmd</span> <b>Nạp BCD từ Windows đã bung</b></div>
+            <button type="button" class="copy" data-copy="bcdboot C:\Windows /s S: /f UEFI&#10;bcdedit /enum all">Copy lệnh</button>
+          </header>
+          <pre>bcdboot C:\Windows /s S: /f UEFI
+bcdedit /enum all</pre>
+          <p class="note">Đổi <code>C:\Windows</code> nếu WinPE gán chữ khác. Thành công khi thấy Windows Boot Manager trỏ vào ổ vừa restore.</p>
+        </div>
+        <ol class="check-list">
+          <li><input type="checkbox" data-check="tib-efi-1"><span>EFI 100MB FAT32 đã có chữ cái và <code>bcdboot</code> thành công.</span></li>
+          <li><input type="checkbox" data-check="tib-efi-2"><span>BIOS ở chế độ UEFI, Secure Boot tạm tắt nếu bootloader chưa ký.</span></li>
+          <li><input type="checkbox" data-check="tib-efi-3"><span>Vào được Windows, rồi mới bật lại Secure Boot nếu chính sách máy yêu cầu.</span></li>
+        </ol>
+      </article>
+    </section>
+
+    <section class="panel" id="panel-hw">
+      <article class="card">
+        <h3>bootcuuhoTNhan</h3>
+        <p class="sub">Bộ công cụ cứu hộ trên Windows: .NET 8 WPF, cảm biến qua LibreHardwareMonitor, test RAM bằng MemTest64. Đã kiểm tra GitHub <code>trannhantre349-netizen</code> ngày 16/12/2026: repo <code>bootcuuhoTNhan</code> và <code>it-ccna</code> độc lập chưa public. Bản <code>it-ccna</code> đang nằm trong <code>mynotes-web</code> (game Network City: IT Support RPG) và bản đầy đủ hơn là <a href="https://trannhantre349-netizen.github.io/Tnhan-hoc-lam-it/" target="_blank" rel="noopener">Tnhan-hoc-lam-it</a>.</p>
+        <div class="grid-3">
+          <div class="tool card" style="margin:0">
+            <span class="tag">App</span>
+            <h3>bootcuuhoTNhan</h3>
+            <p class="sub">Khi phát hành, đặt bản zip vào thư mục Tools Cứu Hộ trên Drive. Nút tải trực tiếp sẽ hiện ở tab Drive sau khi có API key.</p>
+            <div class="btn-row">
+              <a class="btn" href="#drive">Mở kho Drive</a>
+              <a class="btn-ghost" href="https://github.com/trannhantre349-netizen/bootcuuhoTNhan" target="_blank" rel="noopener">Repo dự kiến</a>
+            </div>
+          </div>
+          <div class="tool card" style="margin:0">
+            <span class="tag">Nhiệt</span>
+            <h3>LibreHardwareMonitor</h3>
+            <p class="sub">CPU, GPU, lưu trữ, quạt. Cần quyền Administrator. Nguồn chính thức là GitHub, không dùng trang tên miền lạ cùng tên.</p>
+            <a class="btn" href="https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases" target="_blank" rel="noopener">Tải bản phát hành</a>
+          </div>
+          <div class="tool card" style="margin:0">
+            <span class="tag">RAM</span>
+            <h3>MemTest64 / Memtest86+</h3>
+            <p class="sub">MemTest64 chạy trong Windows. Memtest86+ boot từ Ventoy, test được gần hết RAM.</p>
+            <div class="btn-row">
+              <a class="btn" href="https://www.techpowerup.com/memtest64/" target="_blank" rel="noopener">MemTest64</a>
+              <a class="btn-ghost" href="https://github.com/memtest86plus/memtest86plus" target="_blank" rel="noopener">Memtest86+</a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Quy trình test nhanh</h3>
+        <div class="grid-2">
+          <div>
+            <h3>Nhiệt độ CPU / GPU</h3>
+            <ol class="check-list">
+              <li><input type="checkbox" data-check="hw-temp-1"><span>Mở LibreHardwareMonitor bằng Run as administrator.</span></li>
+              <li><input type="checkbox" data-check="hw-temp-2"><span>Ghi nhiệt idle 5 phút. CPU idle kéo dài trên ~70°C: kiểm tra ốc tản, keo, quạt, bụi.</span></li>
+              <li><input type="checkbox" data-check="hw-temp-3"><span>Tải nhẹ (cài đặt hoặc copy lớn). CPU/GPU lên 95–100°C rồi tụt xung: tản không đủ, đừng cài Windows mới để “chữa” nhiệt.</span></li>
+            </ol>
+          </div>
+          <div>
+            <h3>RAM — MemTest64</h3>
+            <ol class="check-list">
+              <li><input type="checkbox" data-check="hw-ram-1"><span>Đóng ứng dụng khác. Chọn lượng RAM để trống khoảng 1–2GB cho hệ điều hành.</span></li>
+              <li><input type="checkbox" data-check="hw-ram-2"><span>Chạy ít nhất một pass. Bất kỳ lỗi đỏ nào: dừng, test từng thanh, hạ XMP về JEDEC.</span></li>
+              <li><input type="checkbox" data-check="hw-ram-3"><span>Máy không vào được Windows: boot ISO Memtest86+ từ Ventoy, để qua một lượt đầy đủ.</span></li>
+            </ol>
+          </div>
+        </div>
+        <h3 style="margin-top:16px">Bad sector &amp; sức khỏe SSD/HDD</h3>
+        <ol class="check-list">
+          <li><input type="checkbox" data-check="hw-disk-1"><span>CrystalDiskInfo: đọc Health Status, Temperature, Reallocated / Pending / Uncorrectable. “Caution” hoặc “Bad” thì copy dữ liệu ra trước mọi thao tác khác.</span></li>
+          <li><input type="checkbox" data-check="hw-disk-2"><span>Victoria: chỉ chạy test đọc (Read / Verify). Không bật Remap, Erase, Write khi đĩa còn dữ liệu cần giữ.</span></li>
+          <li><input type="checkbox" data-check="hw-disk-3"><span>Nhiều sector chậm (xanh đậm / đỏ) trên SSD: thay ổ, đừng <code>chkdsk</code> với hy vọng hết bad.</span></li>
+        </ol>
+        <div class="cmd">
+          <header><div><span class="shell">cmd</span> <b>chkdsk chỉ đọc, rồi sửa khi đã có bản sao</b></div>
+            <button type="button" class="copy" data-copy="chkdsk C:&#10;chkdsk C: /scan&#10;chkdsk C: /f">Copy lệnh</button>
+          </header>
+          <pre>chkdsk C:
+chkdsk C: /scan
+chkdsk C: /f</pre>
+          <p class="note"><code>/f</code> sửa lỗi và có thể chạy lúc khởi động lại. Chỉ dùng sau khi dữ liệu quan trọng đã nằm ở chỗ khác.</p>
+        </div>
+        <div class="refs">
+          <a href="https://github.com/hiyohiyo/CrystalDiskInfo" target="_blank" rel="noopener">CrystalDiskInfo</a>
+          <a href="https://hdd.by/victoria/" target="_blank" rel="noopener">Victoria HDD/SSD</a>
+          <a href="https://github.com/LibreHardwareMonitor/LibreHardwareMonitor" target="_blank" rel="noopener">LibreHardwareMonitor</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel" id="panel-rclone">
+      <article class="card">
+        <h3>Kéo / đẩy khẩn cấp với rclone</h3>
+        <p class="sub">Remote mặc định <code>drive5tb:</code> là Google Drive 5TB đã cấu hình sẵn trên máy cứu hộ. Trong WinPE, chép <code>rclone.exe</code> và file <code>rclone.conf</code> (thường ở <code>%AppData%\rclone\rclone.conf</code>) vào USB vì WinPE không có profile cũ.</p>
+        <div class="callout"><strong>copy và sync khác nhau</strong> <code>copy</code> chỉ thêm và cập nhật. <code>sync</code> xóa trên đích những gì nguồn không còn. Cứu dữ liệu thì dùng copy. <code>--drive-acknowledge-abuse</code> để Drive không chặn file ISO/EXE bị gắn cờ. <code>--checksum</code> so MD5 (Drive dùng MD5).</div>
+        <div class="btn-row" style="margin-bottom:10px">
+          <button type="button" class="btn-ghost" data-preset="up">Đẩy lên Drive</button>
+          <button type="button" class="btn-ghost" data-preset="down">Kéo về máy</button>
+          <button type="button" class="btn-ghost" data-preset="md5">Chỉ tính MD5</button>
+          <a class="btn-ghost" href="https://github.com/rclone/rclone" target="_blank" rel="noopener">rclone/rclone</a>
+          <a class="btn-ghost" href="https://rclone.org/drive/" target="_blank" rel="noopener">Tài liệu Drive</a>
+        </div>
+        <form class="builder" id="rc-form">
+          <div class="grid-2">
+            <label class="field">Thao tác
+              <select id="rc-op">
+                <option value="copy">copy — đẩy nguồn lên remote</option>
+                <option value="copy-down">copy — kéo remote về máy</option>
+                <option value="sync">sync — làm đích giống nguồn</option>
+                <option value="check">check — đối chiếu checksum</option>
+                <option value="hashsum">hashsum MD5 — hash phía nguồn</option>
+              </select>
+            </label>
+            <label class="field">Tên remote
+              <input id="rc-remote" type="text" value="drive5tb" autocomplete="off">
+            </label>
+            <label class="field">Đường dẫn nguồn (máy hoặc thư mục local khi kéo về)
+              <input id="rc-src" type="text" value="E:\Can-cuu" autocomplete="off">
+            </label>
+            <label class="field">Thư mục trên Drive
+              <input id="rc-dest" type="text" value="Window-di-dong-bak" autocomplete="off">
+            </label>
+            <label class="field">Giới hạn băng thông (--bwlimit, ví dụ 8M). Để trống = không giới hạn
+              <input id="rc-bw" type="text" placeholder="8M" autocomplete="off">
+            </label>
+            <label class="field">Chunk upload (--drive-chunk-size)
+              <input id="rc-chunk" type="text" value="64M" autocomplete="off">
+            </label>
+          </div>
+          <div class="flags">
+            <label><input type="checkbox" id="rc-progress" checked> --progress</label>
+            <label><input type="checkbox" id="rc-checksum" checked> --checksum (MD5)</label>
+            <label><input type="checkbox" id="rc-abuse" checked> --drive-acknowledge-abuse</label>
+            <label><input type="checkbox" id="rc-dry"> --dry-run (chạy thử)</label>
+          </div>
+        </form>
+        <div class="cmd">
+          <header><div><span class="shell">cmd</span> <b>Lệnh sinh ra</b></div>
+            <button type="button" class="copy" id="rc-copy">Copy lệnh</button>
+          </header>
+          <pre id="rc-out"></pre>
+          <p class="note">Lần đầu trên máy mới: <code>rclone config</code> rồi tạo remote Drive tên <code>drive5tb</code>. File .tib lớn nên để <code>--drive-chunk-size 64M</code> trở lên. Sau copy, chạy khối <code>rclone check</code> ở dưới để đối MD5.</p>
+        </div>
+      </article>
+      <article class="card">
+        <h3>Lệnh mẫu giữ sẵn khi không gõ form</h3>
+        <div class="cmd">
+          <header><div><span class="shell">cmd</span> <b>Đẩy thư mục cứu hộ</b></div>
+            <button type="button" class="copy" data-copy="rclone copy &quot;E:\Can-cuu&quot; &quot;drive5tb:Window-di-dong-bak&quot; --bwlimit 8M --progress --checksum --drive-acknowledge-abuse --drive-chunk-size 64M --retries 8 --low-level-retries 20">Copy lệnh</button>
+          </header>
+          <pre>rclone copy "E:\Can-cuu" "drive5tb:Window-di-dong-bak" --bwlimit 8M --progress --checksum --drive-acknowledge-abuse --drive-chunk-size 64M --retries 8 --low-level-retries 20</pre>
+        </div>
+        <div class="cmd">
+          <header><div><span class="shell">cmd</span> <b>Đối chiếu MD5 một chiều</b></div>
+            <button type="button" class="copy" data-copy="rclone check &quot;E:\Can-cuu&quot; &quot;drive5tb:Window-di-dong-bak&quot; --checksum --one-way&#10;rclone hashsum MD5 &quot;E:\Can-cuu&quot;">Copy lệnh</button>
+          </header>
+          <pre>rclone check "E:\Can-cuu" "drive5tb:Window-di-dong-bak" --checksum --one-way
+rclone hashsum MD5 "E:\Can-cuu"</pre>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel" id="panel-drive">
+      <article class="card">
+        <h3>Kho Google Drive 5TB</h3>
+        <p class="sub">Folder mặc định <code>Window-di-động-bak</code> (<code>1L2mSdkbeMJ3dkmVvUZpiR3WP7clzLIYd</code>). Thêm ISO Boot, Tools Cứu Hộ, Driver trong <code>js/gdrive-config.js</code> hoặc ô Cài đặt theo dạng <code>Tên|FolderID</code>. API key không ghi vào git: nút Cài đặt lưu vào <code>localStorage</code>.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="drive-refresh">Làm mới</button>
+          <a class="btn-amber" href="https://drive.google.com/drive/folders/1L2mSdkbeMJ3dkmVvUZpiR3WP7clzLIYd" target="_blank" rel="noopener">Mở thư mục .tib</a>
+          <label class="flags"><input type="checkbox" id="show-all-files"> Hiện mọi loại file</label>
+        </div>
+        <p class="status" id="drive-status">Chưa tải.</p>
+        <p class="sub">File lớn hơn khoảng 100MB đôi khi bị Google hỏi xác nhận trên trình duyệt. Khi đó dùng nút copy <code>rclone</code> với remote <code>drive5tb:</code> — ổn định hơn link <code>uc?export=download</code>.</p>
+      </article>
+      <div id="drive-list"></div>
+    </section>
+
+    <section class="panel" id="panel-apps">
+      <article class="card">
+        <h3>Kho App Cứu Hộ (GitHub)</h3>
+        <p class="sub">Công cụ cứu hộ Windows miễn phí / mã nguồn mở, ưu tiên bản portable chạy ngay. Nút <b>GitHub Releases</b> luôn trỏ bản mới nhất; nút <b>curl</b> sinh lệnh PowerShell tự truy vấn GitHub API để tải asset mới nhất; nút <b>winget</b> để cài bằng Windows Package Manager.</p>
+        <div class="callout info"><strong>Lọc theo nhóm</strong> Bấm một nhóm để chỉ hiện các app thuộc nhóm đó. Thẻ ghi rõ công cụ có chạy được trong WinPE hay không — WinPE thiếu .NET Desktop Runtime nên các app WPF (LibreHardwareMonitor, bootcuuhoTNhan) chỉ chạy trên Windows đầy đủ.</div>
+        <div class="filter-bar" id="apps-filter" role="group" aria-label="Lọc theo nhóm chức năng"></div>
+        <div class="apps-grid" id="apps-grid"></div>
+        <p class="status" id="apps-status">Đang tải…</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">
+      <strong>Nguồn lệnh và công cụ</strong>
+      <ul>
+        <li><a href="https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bcdboot-command-line-options-techref-di?view=windows-11">BCDBoot</a> · <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/bootrec">bootrec</a> · <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/diskpart">diskpart</a></li>
+        <li><a href="https://github.com/ventoy/Ventoy">Ventoy</a> · <a href="https://github.com/pbatard/rufus">Rufus</a> · <a href="https://github.com/rclone/rclone">rclone</a> · <a href="https://rclone.org/drive/#drive-acknowledge-abuse">drive-acknowledge-abuse</a></li>
+        <li><a href="https://github.com/LibreHardwareMonitor/LibreHardwareMonitor">LibreHardwareMonitor</a> · <a href="https://github.com/memtest86plus/memtest86plus">Memtest86+</a> · <a href="https://github.com/hiyohiyo/CrystalDiskInfo">CrystalDiskInfo</a></li>
+      </ul>
+      <p>Deploy GitHub Pages: đẩy nguyên thư mục này lên nhánh <code>main</code> và bật Pages từ root. Không cần build.</p>
+    </div>
+  </footer>
+
+  <div class="modal" id="settings" hidden>
+    <form class="dialog" id="settings-form">
+      <h3>Cài đặt trên máy này</h3>
+      <p class="sub">API key và folder thêm chỉ nằm trong trình duyệt. Đừng commit key vào <code>gdrive-config.js</code>.</p>
+      <label class="field">Google Drive API key
+        <input id="set-key" type="password" autocomplete="off" placeholder="AIza...">
+      </label>
+      <label class="field">Tên remote rclone
+        <input id="set-remote" type="text" value="drive5tb">
+      </label>
+      <label class="field">Folder thêm, mỗi dòng Tên|FolderID
+        <textarea id="set-folders" placeholder="ISO Boot|xxxxxxxxxxxxxxxxxxxxxxxxx"></textarea>
+      </label>
+      <div class="btn-row">
+        <button class="btn" type="submit">Lưu</button>
+        <button class="btn-ghost" type="button" id="clear-key">Xóa API key</button>
+        <button class="btn-ghost" type="button" id="close-settings">Đóng</button>
+      </div>
+      <p class="sub">Tạo key tại Google Cloud Console, bật Drive API, hạn chế key theo API. Thư mục Drive phải ở chế độ ai có liên kết đều xem được thì key mới liệt kê được file.</p>
+    </form>
+  </div>
+  <div class="toast" id="toast" hidden>Đã copy</div>
+
+  <script src="js/gdrive-config.js"></script>
+  <script src="js/gdrive.js"></script>
+  <script src="js/rescue-apps.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

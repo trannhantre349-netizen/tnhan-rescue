@@ -1,0 +1,31 @@
+{
+  "name": "TNhan Rescue Hub",
+  "short_name": "TNhan Rescue",
+  "description": "Sổ tay và kho công cụ cứu hộ máy tính cá nhân — boot, Acronis, phần cứng, rclone. Dùng được offline.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071018",
+  "theme_color": "#071018",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "icons/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

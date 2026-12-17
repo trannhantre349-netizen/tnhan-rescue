@@ -1,0 +1,97 @@
+{
+  "source": "fallback",
+  "note": "Danh sách mẫu để xem giao diện khi chưa có API key hoặc Drive API lỗi. FILE_ID thật chỉ xuất hiện sau khi kết nối được thư mục công khai.",
+  "folders": [
+    {
+      "id": "1L2mSdkbeMJ3dkmVvUZpiR3WP7clzLIYd",
+      "name": "Window-di-động-bak",
+      "kind": "tib",
+      "files": [
+        {
+          "name": "windidong-bak_full_b1_s1_v1.tib",
+          "size": 137438953472,
+          "modifiedTime": "2026-11-02T08:30:00Z",
+          "sample": true,
+          "note": "Backup Acronis full — phân vùng boot + Windows Di Động"
+        },
+        {
+          "name": "windidong-bak_boot_only_b1.tib",
+          "size": 2147483648,
+          "modifiedTime": "2026-10-18T03:12:00Z",
+          "sample": true,
+          "note": "Chỉ phân vùng hệ thống — sau restore phải tạo lại EFI 100MB"
+        }
+      ]
+    },
+    {
+      "id": "",
+      "name": "ISO Boot",
+      "kind": "iso",
+      "files": [
+        {
+          "name": "anhdv-boot.iso",
+          "size": 4294967296,
+          "modifiedTime": "2026-09-14T11:00:00Z",
+          "sample": true,
+          "note": "ISO WinPE đa năng, copy vào phân vùng dữ liệu Ventoy"
+        },
+        {
+          "name": "memtest86plus.iso",
+          "size": 12582912,
+          "modifiedTime": "2026-08-01T02:00:00Z",
+          "sample": true,
+          "note": "Memtest86+ boot được từ Ventoy khi cần test RAM ngoài Windows"
+        }
+      ]
+    },
+    {
+      "id": "",
+      "name": "Tools Cứu Hộ",
+      "kind": "tools",
+      "files": [
+        {
+          "name": "bootcuuhoTNhan.zip",
+          "size": 73400320,
+          "modifiedTime": "2026-12-01T09:40:00Z",
+          "sample": true,
+          "note": "Bộ .NET 8 WPF + LibreHardwareMonitor + MemTest64 — repo GitHub chưa public"
+        },
+        {
+          "name": "rclone-current-windows-amd64.zip",
+          "size": 25165824,
+          "modifiedTime": "2026-11-20T04:15:00Z",
+          "sample": true,
+          "note": "rclone portable cho WinPE / Windows"
+        },
+        {
+          "name": "CrystalDiskInfo.zip",
+          "size": 8388608,
+          "modifiedTime": "2026-07-22T06:00:00Z",
+          "sample": true,
+          "note": "Sức khỏe SMART của SSD/HDD"
+        }
+      ]
+    },
+    {
+      "id": "",
+      "name": "Driver",
+      "kind": "driver",
+      "files": [
+        {
+          "name": "lan-winpe-drivers.zip",
+          "size": 104857600,
+          "modifiedTime": "2026-06-03T01:20:00Z",
+          "sample": true,
+          "note": "Driver mạng để WinPE kéo dữ liệu khi NIC onboard không nhận"
+        },
+        {
+          "name": "storage-irst.zip",
+          "size": 18874368,
+          "modifiedTime": "2026-05-11T12:45:00Z",
+          "sample": true,
+          "note": "Driver RST/VMD khi WinPE không thấy SSD NVMe"
+        }
+      ]
+    }
+  ]
+}
