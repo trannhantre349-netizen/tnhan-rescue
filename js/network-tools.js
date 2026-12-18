@@ -345,6 +345,7 @@
   window.TNhanNet = {
     calcSubnet: calcSubnet,
     buildMarkdown: buildMarkdown,
-    buildText: buildText
+    buildText: buildText,
+    renderLogs: renderLogs
   };
 })();

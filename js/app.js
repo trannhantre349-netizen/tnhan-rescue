@@ -225,30 +225,52 @@
       $("set-folders").value = "";
     }
     if ($("export-include-key")) $("export-include-key").checked = false;
+    pendingImportData = null;
+    if ($("import-preview")) $("import-preview").hidden = true;
     $("settings").hidden = false;
     $("set-key").focus();
   }
 
+  let pendingImportData = null;
+
+  function readJsonStorage(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
   function exportConfig() {
     const includeKey = $("export-include-key") && $("export-include-key").checked;
-    let extra = [];
-    try {
-      const parsed = JSON.parse(localStorage.getItem("tnhan-gdrive-folders") || "[]");
-      if (Array.isArray(parsed)) extra = parsed.filter((f) => f && f.id && !String(f.id).startsWith("AIza"));
-    } catch (e) { extra = []; }
+    const rawFolders = readJsonStorage("tnhan-gdrive-folders", []);
+    const extra = Array.isArray(rawFolders)
+      ? rawFolders.filter((f) => f && FOLDER_ID_RE.test(String(f.id || "")) && !String(f.id).startsWith("AIza"))
+      : [];
 
     const payload = {
       app: "tnhan-rescue",
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
-      remoteName: localStorage.getItem("tnhan-rclone-remote") || window.GDRIVE_CONFIG.remoteName || "drive5tb",
-      folders: extra
+      driveConfig: {
+        remoteName: localStorage.getItem("tnhan-rclone-remote") || window.GDRIVE_CONFIG.remoteName || "drive5tb",
+        folders: extra
+      },
+      checklists: loadChecks(),
+      rescueLogs: Array.isArray(readJsonStorage("tnhan-rescue-logs", [])) ? readJsonStorage("tnhan-rescue-logs", []) : [],
+      customHolidays: Array.isArray(readJsonStorage("tnhan-custom-holidays", [])) ? readJsonStorage("tnhan-custom-holidays", []) : [],
+      uiPrefs: {
+        theme: localStorage.getItem("tnhan-theme") === "light" ? "light" : "dark",
+        holidayBarCollapsed: localStorage.getItem("tnhan-holiday-bar-collapsed") === "1"
+      }
     };
+
     const savedKey = (localStorage.getItem("tnhan-gdrive-api-key") || "").trim();
-    let fileName = "tnhan-rescue-config.json";
+    let fileName = "tnhan-rescue-backup.json";
     if (includeKey && savedKey) {
-      payload.apiKey = savedKey;
-      fileName = "tnhan-rescue-config-WITH-KEY.json";
+      payload.driveConfig.apiKey = savedKey;
+      fileName = "tnhan-rescue-backup-WITH-KEY.json";
     }
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -261,8 +283,15 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast(includeKey && savedKey
-      ? "Đã xuất JSON (CÓ KÈM API KEY — giữ bảo mật!)"
-      : "Đã xuất JSON cấu hình (không kèm API key)");
+      ? "Đã xuất sao lưu v2 (CÓ KÈM API KEY — giữ bảo mật!)"
+      : "Đã xuất sao lưu toàn bộ (không kèm API key)");
+  }
+
+  function isPlainObject(v) {
+    return !!v && Object.prototype.toString.call(v) === "[object Object]" &&
+      !Object.prototype.hasOwnProperty.call(v, "__proto__") &&
+      !Object.prototype.hasOwnProperty.call(v, "constructor") &&
+      !Object.prototype.hasOwnProperty.call(v, "prototype");
   }
 
   function parseSafeJson(rawText) {
@@ -273,50 +302,146 @@
     });
   }
 
-  function importConfigData(data) {
-    if (!data || Object.prototype.toString.call(data) !== "[object Object]") {
-      throw new Error("JSON không hợp lệ");
-    }
-    if (Object.prototype.hasOwnProperty.call(data, "__proto__") ||
-        Object.prototype.hasOwnProperty.call(data, "constructor") ||
-        Object.prototype.hasOwnProperty.call(data, "prototype")) {
-      throw new Error("JSON chứa khóa không an toàn");
-    }
-    const parts = [];
-    if (typeof data.remoteName === "string" && data.remoteName.trim()) {
-      const r = data.remoteName.trim().replace(/:$/, "");
+  function validateBackupPayload(data) {
+    if (!isPlainObject(data)) throw new Error("JSON không hợp lệ");
+    const out = { parts: [] };
+
+    // Hỗ trợ cả v2 (driveConfig) và v1 cũ (remoteName/folders/apiKey ở root)
+    const driveSrc = isPlainObject(data.driveConfig) ? data.driveConfig : data;
+    if (typeof driveSrc.remoteName === "string" && driveSrc.remoteName.trim()) {
+      const r = driveSrc.remoteName.trim().replace(/:$/, "");
       if (!REMOTE_NAME_RE.test(r)) {
         throw new Error("remoteName chỉ được chứa [a-zA-Z0-9_-] (tối đa 40 ký tự)");
       }
-      localStorage.setItem("tnhan-rclone-remote", r);
-      if ($("set-remote")) $("set-remote").value = r;
-      if ($("rc-remote")) $("rc-remote").value = r;
-      buildRclone();
-      parts.push("remote");
+      out.remoteName = r;
+      out.parts.push("remote: " + r);
     }
-    if (Array.isArray(data.folders)) {
-      const clean = data.folders
+    if (Array.isArray(driveSrc.folders)) {
+      out.folders = driveSrc.folders
         .slice(0, 30)
-        .filter((f) => f && typeof f === "object" && typeof f.id === "string" && FOLDER_ID_RE.test(f.id.trim()) && !f.id.trim().startsWith("AIza"))
+        .filter((f) => isPlainObject(f) && typeof f.id === "string" && FOLDER_ID_RE.test(f.id.trim()) && !f.id.trim().startsWith("AIza"))
         .map((f) => ({
           name: String(f.name || "Folder thêm").trim().slice(0, 60) || "Folder thêm",
           id: f.id.trim(),
           kind: f.kind === "tib" || f.kind === "tools" ? f.kind : "extra",
           rclonePath: typeof f.rclonePath === "string" ? f.rclonePath.trim().slice(0, 160) : undefined
         }));
-      localStorage.setItem("tnhan-gdrive-folders", JSON.stringify(clean));
-      if ($("set-folders")) $("set-folders").value = clean.map((f) => f.name + "|" + f.id).join("\n");
-      parts.push(clean.length + " folder");
+      out.parts.push(out.folders.length + " folder Drive");
     }
-    if (typeof data.apiKey === "string" && data.apiKey.trim()) {
-      localStorage.setItem("tnhan-gdrive-api-key", data.apiKey.trim().slice(0, 128));
+    if (typeof driveSrc.apiKey === "string" && driveSrc.apiKey.trim()) {
+      out.apiKey = driveSrc.apiKey.trim().slice(0, 128);
+      out.parts.push("API key");
+    }
+
+    if (isPlainObject(data.checklists)) {
+      const cleanChecks = {};
+      let count = 0;
+      Object.keys(data.checklists).slice(0, 200).forEach((k) => {
+        if (/^[a-zA-Z0-9_-]{1,64}$/.test(k)) {
+          cleanChecks[k] = !!data.checklists[k];
+          count += 1;
+        }
+      });
+      out.checklists = cleanChecks;
+      out.parts.push(count + " checklist");
+    }
+
+    if (Array.isArray(data.rescueLogs)) {
+      const validStatuses = new Set(["Đã xong", "Đang xử lý", "Theo dõi"]);
+      out.rescueLogs = data.rescueLogs
+        .slice(0, 200)
+        .filter((x) => isPlainObject(x))
+        .map((x, idx) => ({
+          id: typeof x.id === "string" && x.id.trim() ? x.id.trim().slice(0, 40) : ("log-imp-" + idx),
+          time: String(x.time || "").trim().slice(0, 40),
+          host: String(x.host || "Máy cứu hộ").trim().slice(0, 80) || "Máy cứu hộ",
+          symptom: String(x.symptom || "").trim().slice(0, 200),
+          backup: String(x.backup || "").trim().slice(0, 200),
+          action: String(x.action || "").trim().slice(0, 1000),
+          status: validStatuses.has(x.status) ? x.status : "Đã xong"
+        }));
+      out.parts.push(out.rescueLogs.length + " nhật ký");
+    }
+
+    if (Array.isArray(data.customHolidays)) {
+      out.customHolidays = data.customHolidays
+        .slice(0, 200)
+        .filter((c) => {
+          if (!isPlainObject(c)) return false;
+          const cal = c.calendar === "lunar" ? "lunar" : "solar";
+          const maxD = cal === "lunar" ? 30 : 31;
+          const d = Number(c.day);
+          const m = Number(c.month);
+          return typeof c.name === "string" && c.name.trim().length > 0 &&
+            Number.isInteger(d) && d >= 1 && d <= maxD &&
+            Number.isInteger(m) && m >= 1 && m <= 12;
+        })
+        .map((c, idx) => ({
+          id: typeof c.id === "string" && c.id.trim() ? c.id.trim().slice(0, 40) : ("ch-imp-" + idx),
+          name: c.name.trim().slice(0, 80),
+          day: Number(c.day),
+          month: Number(c.month),
+          calendar: c.calendar === "lunar" ? "lunar" : "solar",
+          note: String(c.note || "").trim().slice(0, 160)
+        }));
+      out.parts.push(out.customHolidays.length + " lễ riêng");
+    }
+
+    if (isPlainObject(data.uiPrefs)) {
+      out.uiPrefs = {
+        theme: data.uiPrefs.theme === "light" ? "light" : "dark",
+        holidayBarCollapsed: !!data.uiPrefs.holidayBarCollapsed
+      };
+      out.parts.push("giao diện");
+    }
+
+    return out;
+  }
+
+  function importConfigData(data) {
+    const validated = validateBackupPayload(data);
+    if (validated.remoteName) {
+      localStorage.setItem("tnhan-rclone-remote", validated.remoteName);
+      if ($("set-remote")) $("set-remote").value = validated.remoteName;
+      if ($("rc-remote")) $("rc-remote").value = validated.remoteName;
+      buildRclone();
+    }
+    if (validated.folders) {
+      localStorage.setItem("tnhan-gdrive-folders", JSON.stringify(validated.folders));
+      if ($("set-folders")) $("set-folders").value = validated.folders.map((f) => f.name + "|" + f.id).join("\n");
+    }
+    if (validated.apiKey) {
+      localStorage.setItem("tnhan-gdrive-api-key", validated.apiKey);
       if ($("set-key")) {
         $("set-key").value = "";
         $("set-key").placeholder = "Đã nhập API key từ file JSON";
       }
-      parts.push("API key");
     }
-    return parts;
+    if (validated.checklists) {
+      localStorage.setItem(CHECK_KEY, JSON.stringify(validated.checklists));
+      bindChecks();
+    }
+    if (validated.rescueLogs) {
+      localStorage.setItem("tnhan-rescue-logs", JSON.stringify(validated.rescueLogs));
+      if (window.TNhanNet && window.TNhanNet.renderLogs) window.TNhanNet.renderLogs();
+    }
+    if (validated.customHolidays) {
+      localStorage.setItem("tnhan-custom-holidays", JSON.stringify(validated.customHolidays));
+      if (window.TNhanHolidays) {
+        if (window.TNhanHolidays.renderCustomList) window.TNhanHolidays.renderCustomList();
+        if (window.TNhanHolidays.renderNoticeBar) window.TNhanHolidays.renderNoticeBar();
+        if (window.TNhanHolidays.renderHolidaysTab) window.TNhanHolidays.renderHolidaysTab();
+      }
+    }
+    if (validated.uiPrefs) {
+      localStorage.setItem("tnhan-theme", validated.uiPrefs.theme);
+      applyTheme(validated.uiPrefs.theme);
+      localStorage.setItem("tnhan-holiday-bar-collapsed", validated.uiPrefs.holidayBarCollapsed ? "1" : "0");
+      if (window.TNhanHolidays && window.TNhanHolidays.renderNoticeBar) {
+        window.TNhanHolidays.renderNoticeBar();
+      }
+    }
+    return validated.parts;
   }
 
   function importConfigFile(file) {
@@ -325,10 +450,25 @@
     reader.onload = () => {
       try {
         const data = parseSafeJson(reader.result);
-        const parts = importConfigData(data);
-        toast(parts.length ? ("Đã nhập cấu hình: " + parts.join(", ")) : "File JSON không có trường cấu hình phù hợp");
-        if (window.TNhanDrive && window.TNhanDrive.refresh) window.TNhanDrive.refresh();
+        const validated = validateBackupPayload(data);
+        if (!validated.parts.length) {
+          toast("File JSON không có trường cấu hình phù hợp");
+          return;
+        }
+        pendingImportData = data;
+        const preview = $("import-preview");
+        const summary = $("import-summary");
+        if (preview && summary) {
+          summary.textContent = "Sẽ nhập: " + validated.parts.join(" · ") + ".";
+          preview.hidden = false;
+        } else {
+          importConfigData(data);
+          if (window.TNhanDrive && window.TNhanDrive.refresh) window.TNhanDrive.refresh();
+          toast("Đã khôi phục: " + validated.parts.join(", "));
+        }
       } catch (err) {
+        pendingImportData = null;
+        if ($("import-preview")) $("import-preview").hidden = true;
         toast("Lỗi nhập JSON: " + err.message);
       }
     };
@@ -371,10 +511,13 @@
       const id = box.dataset.check;
       box.checked = !!saved[id];
       box.closest("li").classList.toggle("done", box.checked);
-      box.addEventListener("change", () => {
-        saveCheck(id, box.checked);
-        box.closest("li").classList.toggle("done", box.checked);
-      });
+      if (!box.dataset.bound) {
+        box.dataset.bound = "1";
+        box.addEventListener("change", () => {
+          saveCheck(id, box.checked);
+          box.closest("li").classList.toggle("done", box.checked);
+        });
+      }
     });
   }
 
@@ -528,6 +671,25 @@
     if (ev.target.id === "import-config-btn") {
       const input = $("import-config-file");
       if (input) { input.value = ""; input.click(); }
+      return;
+    }
+    if (ev.target.id === "import-confirm-btn") {
+      if (pendingImportData) {
+        try {
+          const parts = importConfigData(pendingImportData);
+          pendingImportData = null;
+          if ($("import-preview")) $("import-preview").hidden = true;
+          if (window.TNhanDrive && window.TNhanDrive.refresh) window.TNhanDrive.refresh();
+          toast("Đã khôi phục: " + parts.join(", "));
+        } catch (err) {
+          toast("Lỗi khôi phục: " + err.message);
+        }
+      }
+      return;
+    }
+    if (ev.target.id === "import-cancel-btn") {
+      pendingImportData = null;
+      if ($("import-preview")) $("import-preview").hidden = true;
       return;
     }
   });

@@ -621,6 +621,124 @@
     }).join("");
   }
 
+  // =========================================================================
+  // 5. Xuất lịch .ics chuẩn RFC 5545 (UTF-8, CRLF, gập dòng 75 byte)
+  // =========================================================================
+  function icsEscape(s) {
+    return String(s == null ? "" : s)
+      .replace(/\\/g, "\\\\")
+      .replace(/;/g, "\\;")
+      .replace(/,/g, "\\,")
+      .replace(/\r\n|\r|\n/g, "\\n");
+  }
+
+  function utf8ByteLen(str) {
+    if (typeof TextEncoder !== "undefined") {
+      return new TextEncoder().encode(str).length;
+    }
+    return unescape(encodeURIComponent(str)).length;
+  }
+
+  function foldIcsLine(line) {
+    if (utf8ByteLen(line) <= 75) return line;
+    const out = [];
+    let cur = "";
+    let curBytes = 0;
+    let limit = 75;
+    for (const ch of line) {
+      const b = utf8ByteLen(ch);
+      if (curBytes + b > limit) {
+        out.push(cur);
+        cur = " " + ch;
+        curBytes = 1 + b;
+        limit = 75;
+      } else {
+        cur += ch;
+        curBytes += b;
+      }
+    }
+    if (cur) out.push(cur);
+    return out.join("\r\n");
+  }
+
+  function buildIcs(year, scope, withAlarm) {
+    const y = Number(year) || vnTodayTuple()[2];
+    const all = getHolidaysForYear(y);
+    let items;
+    if (scope === "major") {
+      items = all.filter((x) => x.isOfficial || x.isObligation);
+    } else if (scope === "custom") {
+      items = all.filter((x) => x.group === "custom");
+    } else {
+      items = all.filter((x) => matchesFilter(x, state.filter));
+    }
+
+    const now = new Date();
+    const dtStamp = now.getUTCFullYear() +
+      pad2(now.getUTCMonth() + 1) +
+      pad2(now.getUTCDate()) + "T" +
+      pad2(now.getUTCHours()) +
+      pad2(now.getUTCMinutes()) +
+      pad2(now.getUTCSeconds()) + "Z";
+
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//TNhan Rescue Hub//VN//EN",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      "X-WR-CALNAME:TNhan Rescue - Lich Le " + y
+    ];
+
+    items.forEach((x, idx) => {
+      const startStr = x.yy + pad2(x.mm) + pad2(x.dd);
+      const nextDay = addDaysJdn(x.dd, x.mm, x.yy, 1);
+      const endStr = nextDay[2] + pad2(nextDay[1]) + pad2(nextDay[0]);
+      const lunarStr = x.lunarDay + "/" + x.lunarMonth + (x.lunarLeap ? " nhuận" : "") + " ÂL";
+      const desc = "Âm lịch: " + lunarStr + " | Phân loại: " + x.badge + (x.note ? " | " + x.note : "");
+      const uid = "tnhan-" + x.key + "-" + x.group + "-" + idx + "@tnhan-rescue.local";
+
+      lines.push("BEGIN:VEVENT");
+      lines.push("UID:" + uid);
+      lines.push("DTSTAMP:" + dtStamp);
+      lines.push("DTSTART;VALUE=DATE:" + startStr);
+      lines.push("DTEND;VALUE=DATE:" + endStr);
+      lines.push("SUMMARY:" + icsEscape(x.name));
+      lines.push("DESCRIPTION:" + icsEscape(desc));
+      if (withAlarm && (x.isOfficial || x.isObligation || x.group === "custom")) {
+        lines.push("BEGIN:VALARM");
+        lines.push("ACTION:DISPLAY");
+        lines.push("DESCRIPTION:" + icsEscape("Nhắc trước 1 ngày: " + x.name));
+        lines.push("TRIGGER:-P1D");
+        lines.push("END:VALARM");
+      }
+      lines.push("END:VEVENT");
+    });
+
+    lines.push("END:VCALENDAR");
+    return lines.map(foldIcsLine).join("\r\n") + "\r\n";
+  }
+
+  function exportIcs() {
+    const scopeEl = $("holiday-ics-scope");
+    const alarmEl = $("holiday-ics-alarm");
+    const scope = scopeEl ? scopeEl.value : "filtered";
+    const withAlarm = alarmEl ? alarmEl.checked : true;
+    const content = buildIcs(state.year, scope, withAlarm);
+    const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "tnhan-lich-le-" + state.year + ".ics";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (window.TNhanApp && window.TNhanApp.toast) {
+      window.TNhanApp.toast("Đã xuất file tnhan-lich-le-" + state.year + ".ics");
+    }
+  }
+
   function resetCustomForm() {
     state.editingId = "";
     if ($("ch-name")) $("ch-name").value = "";
@@ -801,6 +919,8 @@
         }
       });
     }
+    const icsBtn = $("holiday-export-ics");
+    if (icsBtn) icsBtn.addEventListener("click", exportIcs);
   }
 
   function getSearchableHolidays(year) {
@@ -838,6 +958,11 @@
     focusDate: focusDate,
     buildNoticeData: buildNoticeData,
     renderNoticeBar: renderNoticeBar,
+    renderCustomList: renderCustomList,
+    renderHolidaysTab: renderHolidaysTab,
+    buildIcs: buildIcs,
+    foldIcsLine: foldIcsLine,
+    icsEscape: icsEscape,
     countdownLabel: countdownLabel,
     jdFromDate: jdFromDate
   };

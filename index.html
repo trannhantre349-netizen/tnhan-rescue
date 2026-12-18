@@ -631,6 +631,17 @@ net start spooler</pre>
             <button type="button" class="chip" data-hl-view="month" aria-pressed="false">Lịch tháng (T2–CN)</button>
           </div>
         </div>
+        <div class="holiday-controls">
+          <div class="btn-row" style="align-items:center">
+            <select id="holiday-ics-scope" aria-label="Phạm vi xuất lịch .ics" style="width:auto">
+              <option value="filtered">Đang lọc</option>
+              <option value="major">Lễ trọng &amp; Nghỉ lễ chính thức</option>
+              <option value="custom">Chỉ lễ riêng cá nhân</option>
+            </select>
+            <label class="flags"><input type="checkbox" id="holiday-ics-alarm" checked> Nhắc trước 1 ngày</label>
+            <button type="button" class="btn-amber" id="holiday-export-ics">Xuất .ics</button>
+          </div>
+        </div>
         <div id="holiday-mount" style="margin-top:12px"></div>
       </article>
 
@@ -699,13 +710,21 @@ net start spooler</pre>
         <button class="btn-ghost" type="button" id="close-settings">Đóng</button>
       </div>
       <div class="settings-io">
-        <h4>Chuyển cấu hình giữa PC / WinPE / iPhone</h4>
-        <p class="sub">Mặc định file JSON chỉ gồm <code>remoteName</code> và danh sách folder thêm tay (không chứa API key).</p>
+        <h4>Sao lưu &amp; khôi phục toàn bộ (PC / WinPE / iPhone)</h4>
+        <p class="sub">Đóng gói cấu hình Drive, checklist, nhật ký cứu hộ, lễ riêng và giao diện (tương thích ngược file v1 cũ; mặc định không kèm API key).</p>
         <label class="io-warn"><input type="checkbox" id="export-include-key"> <span>Kèm API key khi xuất — <b>cảnh báo bảo mật:</b> file JSON sẽ chứa key dạng văn bản rõ, chỉ chuyển riêng giữa thiết bị cá nhân, không gửi công khai hay commit lên Git.</span></label>
         <div class="btn-row">
-          <button class="btn-ghost" type="button" id="export-config">Xuất JSON</button>
-          <button class="btn-ghost" type="button" id="import-config-btn">Nhập JSON</button>
+          <button class="btn-ghost" type="button" id="export-config">Sao lưu toàn bộ (JSON)</button>
+          <button class="btn-ghost" type="button" id="import-config-btn">Khôi phục JSON</button>
           <input type="file" id="import-config-file" accept="application/json,.json" hidden>
+        </div>
+        <div class="callout info" id="import-preview" hidden>
+          <strong>Xem trước bản khôi phục</strong>
+          <span id="import-summary"></span>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn" type="button" id="import-confirm-btn">Xác nhận ghi đè</button>
+            <button class="btn-ghost" type="button" id="import-cancel-btn">Hủy</button>
+          </div>
         </div>
       </div>
       <div class="settings-io">
