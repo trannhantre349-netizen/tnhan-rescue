@@ -138,6 +138,22 @@
       });
     }
 
+    // 5. Kho tra cứu mã lỗi BSOD / Windows Update / Bíp BIOS (Tab 3)
+    if (window.TNhanErrors && typeof window.TNhanErrors.getCodes === "function") {
+      window.TNhanErrors.getCodes().forEach((err) => {
+        items.push({
+          kind: "Mã lỗi",
+          tabId: "hw",
+          tabName: labels.hw || "3 · Phần cứng",
+          title: err.code + " — " + err.name,
+          snippet: (err.vendor ? err.vendor + " · " : "") + err.summary.slice(0, 95),
+          searchText: window.TNhanErrors.buildSearchText(err),
+          errId: err.id,
+          copy: err.code + " — " + err.name
+        });
+      });
+    }
+
     return items;
   }
 
@@ -185,6 +201,12 @@
       highlightEl($("holiday-mount"));
       return;
     }
+    if (item.tabId === "hw" && item.errId) {
+      if (window.TNhanErrors && window.TNhanErrors.focusError) {
+        window.TNhanErrors.focusError(item.errId);
+      }
+      return;
+    }
     if (item.targetEl) {
       highlightEl(item.targetEl);
     }
@@ -225,6 +247,11 @@
     modal.hidden = false;
     activeIndex = 0;
     renderResults();
+    if (window.TNhanErrors && typeof window.TNhanErrors.loadCodes === "function") {
+      window.TNhanErrors.loadCodes().then(() => {
+        if (!modal.hidden) renderResults();
+      });
+    }
     input.focus();
     input.select();
   }

@@ -1,5 +1,7 @@
 (function () {
   const LOG_KEY = "tnhan-rescue-logs";
+  const HANDOVER_KEY = "tnhan-handover-draft";
+  const CHECK_KEY = "tnhan-checks";
   let editingId = "";
 
   function $(id) { return document.getElementById(id); }
@@ -122,6 +124,348 @@
       copyBtn.disabled = false;
       copyBtn.dataset.copy = formatSubnetText(res);
     }
+  }
+
+  function ipToInt(ipStr) {
+    const octets = String(ipStr || "").trim().split(".");
+    if (octets.length !== 4) return null;
+    let ipInt = 0;
+    for (let i = 0; i < 4; i += 1) {
+      if (!/^\d{1,3}$/.test(octets[i])) return null;
+      const v = Number(octets[i]);
+      if (v < 0 || v > 255) return null;
+      ipInt = ((ipInt << 8) | v) >>> 0;
+    }
+    return ipInt;
+  }
+
+  function parseVlsmRequests(rawText) {
+    const tokens = String(rawText || "").split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean);
+    if (!tokens.length) return { error: "Nhập ít nhất 1 nhóm host (vd: VLAN10:60, VLAN20:30, P2P:2)." };
+    const list = [];
+    for (let i = 0; i < tokens.length; i += 1) {
+      const tok = tokens[i];
+      let label = "";
+      let countStr = tok;
+      const colonIdx = tok.indexOf(":");
+      if (colonIdx !== -1) {
+        label = tok.slice(0, colonIdx).trim().slice(0, 40);
+        countStr = tok.slice(colonIdx + 1).trim();
+      }
+      if (!/^\d+$/.test(countStr)) {
+        return { error: "Số host không hợp lệ ở mục: " + tok };
+      }
+      const hosts = Number(countStr);
+      if (!Number.isInteger(hosts) || hosts < 1 || hosts > 16777214) {
+        return { error: "Số host phải từ 1 đến 16,777,214 ở mục: " + tok };
+      }
+      list.push({
+        label: label || ("Nhóm " + (i + 1)),
+        hosts: hosts,
+        order: i
+      });
+    }
+    return { items: list };
+  }
+
+  function calcVlsm(baseCidr, hostsRaw, useP2p31) {
+    const base = calcSubnet(baseCidr);
+    if (base.error) return { error: "Mạng gốc không hợp lệ: " + base.error };
+
+    const parsed = parseVlsmRequests(hostsRaw);
+    if (parsed.error) return { error: parsed.error };
+
+    const baseNetInt = ipToInt(base.network);
+    const baseBcastInt = ipToInt(base.broadcastRaw);
+    const sorted = parsed.items.slice().sort((a, b) => (b.hosts - a.hosts) || (a.order - b.order));
+
+    const rows = [];
+    let cursor = baseNetInt;
+
+    for (let i = 0; i < sorted.length; i += 1) {
+      const req = sorted[i];
+      let prefix;
+      if (req.hosts === 1) {
+        prefix = 32;
+      } else if (req.hosts === 2 && useP2p31 !== false) {
+        prefix = 31;
+      } else {
+        let bits = 2;
+        while (Math.pow(2, bits) - 2 < req.hosts && bits < 32) bits += 1;
+        prefix = 32 - bits;
+      }
+
+      const blockSize = Math.pow(2, 32 - prefix);
+      if (cursor % blockSize !== 0) {
+        cursor = Math.ceil(cursor / blockSize) * blockSize;
+      }
+      const endInt = cursor + blockSize - 1;
+      if (endInt > baseBcastInt) {
+        return {
+          error: "Không đủ IP trong mạng gốc " + base.network + "/" + base.prefix +
+            " để cấp thêm cho “" + req.label + "” (" + req.hosts + " host, cần /" + prefix + ")."
+        };
+      }
+
+      const maskInt = prefix === 0 ? 0 : ((0xFFFFFFFF << (32 - prefix)) >>> 0);
+      let usable;
+      let range;
+      let bcastText;
+      if (prefix === 32) {
+        usable = 1;
+        range = intToIp(cursor);
+        bcastText = intToIp(cursor);
+      } else if (prefix === 31) {
+        usable = 2;
+        range = intToIp(cursor) + " – " + intToIp(endInt);
+        bcastText = intToIp(endInt) + " (P2P)";
+      } else {
+        usable = blockSize - 2;
+        range = intToIp((cursor + 1) >>> 0) + " – " + intToIp((endInt - 1) >>> 0);
+        bcastText = intToIp(endInt);
+      }
+
+      rows.push({
+        label: req.label,
+        hostsNeeded: req.hosts,
+        cidr: intToIp(cursor) + "/" + prefix,
+        prefix: prefix,
+        mask: intToIp(maskInt),
+        network: intToIp(cursor),
+        range: range,
+        broadcast: bcastText,
+        usable: usable,
+        spare: Math.max(0, usable - req.hosts)
+      });
+
+      cursor = endInt + 1;
+    }
+
+    return {
+      base: base.network + "/" + base.prefix,
+      rows: rows
+    };
+  }
+
+  function csvSafeCell(val) {
+    let s = String(val == null ? "" : val);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return "\"" + s.replace(/"/g, "\"\"") + "\"";
+  }
+
+  function vlsmToMarkdown(res) {
+    if (!res || !res.rows || !res.rows.length) return "";
+    const lines = [
+      "Mạng gốc: " + res.base,
+      "",
+      "| Nhóm | Host cần | CIDR | Subnet Mask | Network | Dải IP khả dụng | Broadcast | Còn dư |",
+      "| --- | ---: | --- | --- | --- | --- | --- | ---: |"
+    ];
+    res.rows.forEach((r) => {
+      lines.push("| " + [
+        r.label.replace(/\|/g, "\\|"),
+        r.hostsNeeded,
+        r.cidr,
+        r.mask,
+        r.network,
+        r.range,
+        r.broadcast,
+        r.spare
+      ].join(" | ") + " |");
+    });
+    return lines.join("\n");
+  }
+
+  function vlsmToCsv(res) {
+    if (!res || !res.rows || !res.rows.length) return "";
+    const header = ["Nhom", "Host can", "CIDR", "Subnet Mask", "Network", "Dai IP kha dung", "Broadcast", "Con du"]
+      .map(csvSafeCell).join(",");
+    const body = res.rows.map((r) => [
+      r.label,
+      String(r.hostsNeeded),
+      r.cidr,
+      r.mask,
+      r.network,
+      r.range,
+      r.broadcast,
+      String(r.spare)
+    ].map(csvSafeCell).join(","));
+    return [header].concat(body).join("\r\n");
+  }
+
+  function renderVlsm() {
+    const baseEl = $("vlsm-base");
+    const hostsEl = $("vlsm-hosts");
+    const p2pEl = $("vlsm-p2p31");
+    const errEl = $("vlsm-err");
+    const outEl = $("vlsm-out");
+    const mdBtn = $("vlsm-copy-md");
+    const csvBtn = $("vlsm-copy-csv");
+    if (!baseEl || !hostsEl || !outEl) return;
+
+    const res = calcVlsm(baseEl.value, hostsEl.value, p2pEl ? p2pEl.checked : true);
+    if (res.error) {
+      outEl.innerHTML = "";
+      if (errEl) { errEl.textContent = res.error; errEl.hidden = false; }
+      if (mdBtn) { mdBtn.disabled = true; mdBtn.dataset.copy = ""; }
+      if (csvBtn) { csvBtn.disabled = true; csvBtn.dataset.copy = ""; }
+      return;
+    }
+
+    if (errEl) { errEl.textContent = ""; errEl.hidden = true; }
+    const rowsHtml = res.rows.map((r) =>
+      "<tr>" +
+        "<td><strong>" + esc(r.label) + "</strong></td>" +
+        "<td>" + r.hostsNeeded + "</td>" +
+        "<td><code>" + esc(r.cidr) + "</code></td>" +
+        "<td><code>" + esc(r.mask) + "</code></td>" +
+        "<td><code>" + esc(r.network) + "</code></td>" +
+        "<td><code>" + esc(r.range) + "</code></td>" +
+        "<td><code>" + esc(r.broadcast) + "</code></td>" +
+        "<td>" + r.spare + "</td>" +
+      "</tr>"
+    ).join("");
+
+    outEl.innerHTML = "<div class='table-wrap'><table class='port-table'>" +
+      "<thead><tr><th>Nhóm</th><th>Host</th><th>CIDR</th><th>Mask</th><th>Network</th><th>Dải khả dụng</th><th>Broadcast</th><th>Dư</th></tr></thead>" +
+      "<tbody>" + rowsHtml + "</tbody></table></div>";
+
+    if (mdBtn) { mdBtn.disabled = false; mdBtn.dataset.copy = vlsmToMarkdown(res); }
+    if (csvBtn) { csvBtn.disabled = false; csvBtn.dataset.copy = vlsmToCsv(res); }
+  }
+
+  // --- Mẫu phiếu bàn giao xử lý máy (localStorage + In PDF + Xuất .md) ---
+  function loadHandoverDraft() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(HANDOVER_KEY) || "{}");
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveHandoverDraft(draft) {
+    try { localStorage.setItem(HANDOVER_KEY, JSON.stringify(draft)); } catch (e) { /* ignore */ }
+  }
+
+  function readHandoverForm() {
+    return {
+      title: ($("ho-title") && $("ho-title").value || "").trim().slice(0, 120) || "Phiếu bàn giao xử lý máy",
+      device: ($("ho-device") && $("ho-device").value || "").trim().slice(0, 120),
+      symptom: ($("ho-symptom") && $("ho-symptom").value || "").trim().slice(0, 500),
+      action: ($("ho-action") && $("ho-action").value || "").trim().slice(0, 2000),
+      result: ($("ho-result") && $("ho-result").value || "").trim().slice(0, 120) || "Hoạt động ổn định",
+      tech: ($("ho-tech") && $("ho-tech").value || "").trim().slice(0, 80)
+    };
+  }
+
+  function fillHandoverForm(d) {
+    const data = d || {};
+    if ($("ho-title")) $("ho-title").value = data.title || "Phiếu bàn giao xử lý máy";
+    if ($("ho-device")) $("ho-device").value = data.device || "";
+    if ($("ho-symptom")) $("ho-symptom").value = data.symptom || "";
+    if ($("ho-action")) $("ho-action").value = data.action || "";
+    if ($("ho-result")) $("ho-result").value = data.result || "Hoạt động ổn định";
+    if ($("ho-tech")) $("ho-tech").value = data.tech || "";
+  }
+
+  function buildHandoverMarkdown(d) {
+    const data = d || readHandoverForm();
+    const now = new Date().toLocaleString("vi-VN", { hour12: false });
+    return [
+      "# " + (data.title || "Phiếu bàn giao xử lý máy"),
+      "",
+      "- **Thời gian bàn giao:** " + now,
+      "- **Dòng máy / Serial:** " + (data.device || "—"),
+      "- **Trạng thái / Kết quả:** " + (data.result || "—"),
+      "- **Người kiểm tra:** " + (data.tech || "—"),
+      "",
+      "## Mô tả lỗi",
+      data.symptom || "—",
+      "",
+      "## Cách đã xử lý & Kiểm tra",
+      data.action || "—"
+    ].join("\n") + "\n";
+  }
+
+  function renderHandoverPreview() {
+    const preview = $("ho-preview");
+    if (!preview) return;
+    const d = readHandoverForm();
+    saveHandoverDraft(d);
+
+    while (preview.firstChild) preview.removeChild(preview.firstChild);
+
+    const h = document.createElement("h4");
+    h.className = "ho-doc-title";
+    h.textContent = d.title;
+
+    const meta = document.createElement("div");
+    meta.className = "ho-doc-meta";
+    meta.textContent = "Ngày: " + new Date().toLocaleString("vi-VN", { hour12: false }) +
+      " | Thiết bị: " + (d.device || "—") +
+      " | Kết quả: " + (d.result || "—") +
+      " | Người kiểm tra: " + (d.tech || "—");
+
+    const sec1 = document.createElement("div");
+    sec1.className = "ho-doc-sec";
+    const s1Title = document.createElement("strong");
+    s1Title.textContent = "Mô tả lỗi:";
+    const s1Body = document.createElement("p");
+    s1Body.textContent = d.symptom || "—";
+    sec1.appendChild(s1Title);
+    sec1.appendChild(s1Body);
+
+    const sec2 = document.createElement("div");
+    sec2.className = "ho-doc-sec";
+    const s2Title = document.createElement("strong");
+    s2Title.textContent = "Cách đã xử lý & Checklist:";
+    const s2Body = document.createElement("p");
+    s2Body.className = "ho-pre";
+    s2Body.textContent = d.action || "—";
+    sec2.appendChild(s2Title);
+    sec2.appendChild(s2Body);
+
+    preview.appendChild(h);
+    preview.appendChild(meta);
+    preview.appendChild(sec1);
+    preview.appendChild(sec2);
+  }
+
+  function pullExistingDataToHandover() {
+    const parts = [];
+    try {
+      const checks = JSON.parse(localStorage.getItem(CHECK_KEY) || "{}");
+      const checkedIds = Object.keys(checks).filter((k) => checks[k] && /^(boot-|tib-|hw-)/.test(k));
+      if (checkedIds.length) {
+        const labels = [];
+        checkedIds.forEach((id) => {
+          const box = document.querySelector("input[data-check='" + id + "']");
+          const span = box && box.closest("li") && box.closest("li").querySelector("span");
+          labels.push(span ? span.textContent.trim() : id);
+        });
+        parts.push("Checklist đã hoàn thành (Tab 1-3):\n- " + labels.join("\n- "));
+      }
+    } catch (e) { /* ignore */ }
+
+    const logs = loadLogs();
+    if (logs.length) {
+      const logLines = logs.slice(0, 5).map((l) =>
+        (l.host || "Máy") + " [" + (l.status || "") + "]: " + (l.action || l.symptom || "—")
+      );
+      parts.push("Nhật ký cứu hộ gần đây:\n- " + logLines.join("\n- "));
+    }
+
+    if (!parts.length) {
+      if (window.TNhanApp) window.TNhanApp.toast("Chưa có checklist Tab 1–3 hoặc nhật ký nào được lưu");
+      return;
+    }
+
+    const cur = ($("ho-action") && $("ho-action").value || "").trim();
+    const merged = (cur ? cur + "\n\n" : "") + parts.join("\n\n");
+    if ($("ho-action")) $("ho-action").value = merged.slice(0, 2000);
+    renderHandoverPreview();
+    if (window.TNhanApp) window.TNhanApp.toast("Đã kéo dữ liệu từ checklist & nhật ký");
   }
 
   // --- Nhật ký cứu hộ cá nhân (chỉ lưu localStorage) ---
@@ -338,12 +682,63 @@
     }
 
     renderLogs();
+
+    // VLSM
+    ["vlsm-base", "vlsm-hosts", "vlsm-p2p31"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("input", renderVlsm);
+      el.addEventListener("change", renderVlsm);
+    });
+    renderVlsm();
+
+    // Phiếu bàn giao
+    const draft = loadHandoverDraft();
+    if (Object.keys(draft).length) fillHandoverForm(draft);
+    ["ho-title", "ho-device", "ho-symptom", "ho-action", "ho-result", "ho-tech"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("input", renderHandoverPreview);
+      el.addEventListener("change", renderHandoverPreview);
+    });
+    if ($("ho-pull")) $("ho-pull").addEventListener("click", pullExistingDataToHandover);
+    if ($("ho-clear")) {
+      $("ho-clear").addEventListener("click", () => {
+        try { localStorage.removeItem(HANDOVER_KEY); } catch (e) { /* ignore */ }
+        fillHandoverForm({});
+        renderHandoverPreview();
+        if (window.TNhanApp) window.TNhanApp.toast("Đã xóa nháp phiếu bàn giao");
+      });
+    }
+    if ($("ho-export-md")) {
+      $("ho-export-md").addEventListener("click", () => {
+        downloadBlob(buildHandoverMarkdown(), "tnhan-phieu-ban-giao.md", "text/markdown;charset=utf-8");
+        if (window.TNhanApp) window.TNhanApp.toast("Đã xuất phiếu bàn giao (.md)");
+      });
+    }
+    if ($("ho-print")) {
+      $("ho-print").addEventListener("click", () => {
+        document.body.classList.add("print-handover");
+        const cleanup = () => document.body.classList.remove("print-handover");
+        window.addEventListener("afterprint", cleanup, { once: true });
+        window.print();
+        setTimeout(cleanup, 1500);
+      });
+    }
+    renderHandoverPreview();
   }
 
   bindEvents();
 
   window.TNhanNet = {
     calcSubnet: calcSubnet,
+    calcVlsm: calcVlsm,
+    vlsmToMarkdown: vlsmToMarkdown,
+    vlsmToCsv: vlsmToCsv,
+    csvSafeCell: csvSafeCell,
+    buildHandoverMarkdown: buildHandoverMarkdown,
+    fillHandoverForm: fillHandoverForm,
+    renderHandoverPreview: renderHandoverPreview,
     buildMarkdown: buildMarkdown,
     buildText: buildText,
     renderLogs: renderLogs

@@ -59,6 +59,68 @@
     return Number.isFinite(n) && n >= 0 ? n.toLocaleString("vi-VN") : "—";
   }
 
+  function sanitizeWeek(week) {
+    if (!Array.isArray(week)) return [];
+    return week
+      .filter((item) => item && typeof item === "object" &&
+        typeof item.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.day) &&
+        Number.isInteger(item.visits) && Number.isFinite(item.visits) && item.visits >= 0)
+      .slice(-7);
+  }
+
+  function renderWeekChart(week, todayDay) {
+    const wrap = $("stats-week-wrap");
+    const barsEl = $("stats-week-bars");
+    if (!wrap || !barsEl) return;
+
+    while (barsEl.firstChild) barsEl.removeChild(barsEl.firstChild);
+
+    const list = sanitizeWeek(week);
+    if (!list.length) {
+      wrap.hidden = true;
+      return;
+    }
+
+    let maxVisits = 1;
+    list.forEach((d) => {
+      if (d.visits > maxVisits) maxVisits = d.visits;
+    });
+
+    list.forEach((d) => {
+      const ddmm = d.day.slice(8, 10) + "/" + d.day.slice(5, 7);
+      const fullDate = ddmm + "/" + d.day.slice(0, 4);
+
+      const col = document.createElement("div");
+      col.className = "stats-bar-col" + (d.day === todayDay ? " is-today" : "");
+      col.setAttribute("role", "listitem");
+      col.title = fullDate + ": " + fmtNum(d.visits) + " lượt";
+
+      const val = document.createElement("span");
+      val.className = "stats-bar-val";
+      val.textContent = fmtNum(d.visits);
+
+      const track = document.createElement("div");
+      track.className = "stats-bar-track";
+
+      const fill = document.createElement("div");
+      fill.className = "stats-bar-fill" + (d.visits === 0 ? " is-zero" : "");
+      const pct = d.visits === 0 ? 6 : Math.max(12, Math.round((d.visits / maxVisits) * 100));
+      fill.style.height = pct + "%";
+
+      const dayLbl = document.createElement("span");
+      dayLbl.className = "stats-bar-day";
+      dayLbl.textContent = ddmm;
+
+      track.appendChild(fill);
+      col.appendChild(val);
+      col.appendChild(track);
+      col.appendChild(dayLbl);
+      barsEl.appendChild(col);
+    });
+
+    wrap.hidden = false;
+  }
+
   function renderStats(data) {
     const onEl = $("stats-online-num");
     const todayInline = $("stats-today-inline");
@@ -66,6 +128,7 @@
     const popToday = $("stats-pop-today");
     const popTotal = $("stats-pop-total");
     const popDay = $("stats-pop-day");
+    const weekWrap = $("stats-week-wrap");
 
     if (!data) {
       if (onEl && !lastData) onEl.textContent = "—";
@@ -74,16 +137,19 @@
       if (popToday && !lastData) popToday.textContent = "—";
       if (popTotal && !lastData) popTotal.textContent = "—";
       if (popDay && !lastData) popDay.textContent = "—";
+      if (weekWrap && !lastData) weekWrap.hidden = true;
       return;
     }
 
     lastData = data;
+    const dayStr = String(data.day || vnTodayStr());
     if (onEl) onEl.textContent = fmtNum(data.online);
     if (todayInline) todayInline.textContent = "Hôm nay: " + fmtNum(data.today);
     if (popOn) popOn.textContent = fmtNum(data.online);
     if (popToday) popToday.textContent = fmtNum(data.today);
     if (popTotal) popTotal.textContent = fmtNum(data.total);
-    if (popDay) popDay.textContent = String(data.day || vnTodayStr());
+    if (popDay) popDay.textContent = dayStr;
+    renderWeekChart(data.week, dayStr);
   }
 
   async function pingStats() {
@@ -108,7 +174,8 @@
         online: body.online,
         today: body.today,
         total: body.total,
-        day: typeof body.day === "string" ? body.day : today
+        day: typeof body.day === "string" ? body.day : today,
+        week: body.week
       });
     } catch (e) {
       // Im lặng khi offline, CORS (localhost) hoặc bị chặn quảng cáo
@@ -180,5 +247,10 @@
 
   init();
 
-  window.TNhanStats = { ping: pingStats, vnTodayStr: vnTodayStr };
+  window.TNhanStats = {
+    ping: pingStats,
+    vnTodayStr: vnTodayStr,
+    renderStats: renderStats,
+    sanitizeWeek: sanitizeWeek
+  };
 })();

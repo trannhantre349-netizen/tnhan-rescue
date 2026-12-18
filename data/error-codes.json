@@ -1,0 +1,789 @@
+[
+  {
+    "id": "bsod-0x7b",
+    "group": "bsod",
+    "code": "0x0000007B",
+    "name": "INACCESSIBLE_BOOT_DEVICE",
+    "summary": "Windows không truy cập được phân vùng hoặc ổ đĩa chứa hệ điều hành lúc khởi động.",
+    "causes": [
+      "Chế độ SATA/NVMe trong BIOS bị đổi (AHCI ↔ RAID/VMD/IDE)",
+      "Thiếu driver Intel RST/VMD hoặc NVMe sau khi clone/bung .tib sang máy khác",
+      "Lỗi BCD, phân vùng EFI hoặc dây/khe SSD lỏng"
+    ],
+    "steps": [
+      "Kiểm tra BIOS: đặt SATA/Storage Mode đúng với lúc cài Windows (thường là AHCI)",
+      "Nạp lại boot bằng bcdboot C:\\Windows /s S: /f UEFI (Tab 1)",
+      "Nếu dùng Intel Gen 11+ có VMD: nạp driver iaStorVD.inf vào Windows qua DISM hoặc tắt VMD trong BIOS"
+    ],
+    "keywords": ["0x7b", "7b", "boot", "ahci", "vmd", "raid", "ssd"]
+  },
+  {
+    "id": "bsod-0xef",
+    "group": "bsod",
+    "code": "0x000000EF",
+    "name": "CRITICAL_PROCESS_DIED",
+    "summary": "Một tiến trình hệ thống cốt lõi (như csrss.exe, wininit.exe, svchost) bị dừng đột ngột.",
+    "causes": [
+      "File hệ thống Windows bị hỏng hoặc thiếu sau cập nhật lỗi/tắt máy ngang",
+      "Ổ cứng SSD/HDD lỗi bad sector hoặc đứt kết nối",
+      "Driver hoặc phần mềm bảo mật xung đột nhân hệ điều hành"
+    ],
+    "steps": [
+      "Vào WinRE/WinPE chạy: sfc /scannow /offbootdir=C:\\ /offwindir=C:\\Windows",
+      "Chạy DISM /Image:C:\\ /Cleanup-Image /RestoreHealth (nếu có mạng hoặc nguồn WIM)",
+      "Kiểm tra sức khỏe SSD bằng CrystalDiskInfo (Tab 3)"
+    ],
+    "keywords": ["0xef", "ef", "critical", "sfc", "dism"]
+  },
+  {
+    "id": "bsod-0x1a",
+    "group": "bsod",
+    "code": "0x0000001A",
+    "name": "MEMORY_MANAGEMENT",
+    "summary": "Lỗi quản lý bộ nhớ nghiêm trọng khi cấp phát hoặc đọc ghi RAM/pagefile.",
+    "causes": [
+      "Thanh RAM lỗi, lỏng chân tiếp xúc hoặc bụi khe RAM",
+      "Ép xung RAM (XMP/EXPO) không ổn định",
+      "Pagefile hoặc driver bộ nhớ bị hỏng"
+    ],
+    "steps": [
+      "Tháo RAM vệ sinh chân đồng, cắm lại hoặc test từng thanh một",
+      "Tắt XMP/DOCP trong BIOS về mức JEDEC mặc định",
+      "Chạy MemTest64 hoặc boot Memtest86+ từ Ventoy tối thiểu 1 pass"
+    ],
+    "keywords": ["0x1a", "1a", "ram", "memory", "xmp", "memtest"]
+  },
+  {
+    "id": "bsod-0x3b",
+    "group": "bsod",
+    "code": "0x0000003B",
+    "name": "SYSTEM_SERVICE_EXCEPTION",
+    "summary": "Ngoại lệ xảy ra trong mã hệ thống khi chuyển từ user-mode sang kernel-mode.",
+    "causes": [
+      "Driver card đồ họa (GPU), mạng hoặc âm thanh lỗi/quá cũ",
+      "Phần mềm diệt virus hoặc overlay game xung đột",
+      "RAM hoặc file hệ thống lỗi"
+    ],
+    "steps": [
+      "Vào Safe Mode gỡ hoặc cập nhật driver GPU (dùng DDU nếu cần)",
+      "Chạy sfc /scannow và kiểm tra bản cập nhật Windows mới nhất",
+      "Test nhanh RAM nếu lỗi lặp lại ngẫu nhiên"
+    ],
+    "keywords": ["0x3b", "3b", "gpu", "driver", "safe mode"]
+  },
+  {
+    "id": "bsod-0x50",
+    "group": "bsod",
+    "code": "0x00000050",
+    "name": "PAGE_FAULT_IN_NONPAGED_AREA",
+    "summary": "Hệ điều hành truy cập vùng nhớ không hợp lệ trong bộ nhớ không phân trang.",
+    "causes": [
+      "RAM lỗi hoặc lỏng",
+      "Driver thiết bị mới cài hoặc phần mềm chống virus xung đột",
+      "Phân vùng NTFS có lỗi hệ thống tập tin"
+    ],
+    "steps": [
+      "Vào Safe Mode gỡ driver/phần mềm vừa cài gần nhất",
+      "Chạy chkdsk C: /scan (và /f sau khi đã sao lưu dữ liệu)",
+      "Kiểm tra RAM bằng Memtest86+"
+    ],
+    "keywords": ["0x50", "50", "page fault", "ram", "ntfs"]
+  },
+  {
+    "id": "bsod-0x7e",
+    "group": "bsod",
+    "code": "0x0000007E",
+    "name": "SYSTEM_THREAD_EXCEPTION_NOT_HANDLED",
+    "summary": "Một luồng hệ thống phát sinh ngoại lệ mà trình xử lý lỗi không bắt được.",
+    "causes": [
+      "Driver đồ họa, chipset hoặc Wi-Fi không tương thích",
+      "BIOS cũ chưa tương thích với CPU/Windows mới",
+      "Thiếu dung lượng trống ổ hệ thống"
+    ],
+    "steps": [
+      "Xem tên file .sys đi kèm màn hình xanh để xác định driver gây lỗi",
+      "Vào Safe Mode rollback/cập nhật driver đó",
+      "Kiểm tra trống ít nhất 10–15GB trên ổ C:"
+    ],
+    "keywords": ["0x7e", "7e", "thread", "sys", "driver"]
+  },
+  {
+    "id": "bsod-0x9f",
+    "group": "bsod",
+    "code": "0x0000009F",
+    "name": "DRIVER_POWER_STATE_FAILURE",
+    "summary": "Driver không phản hồi đúng hạn khi máy chuyển trạng thái nguồn (Sleep, Hibernate, Shutdown).",
+    "causes": [
+      "Driver Wi-Fi, Bluetooth, GPU rời hoặc USB hub kẹt ở trạng thái nguồn cũ",
+      "Fast Startup (Khởi động nhanh) xung đột với driver thiết bị"
+    ],
+    "steps": [
+      "Cập nhật driver chipset, Intel Management Engine, Wi-Fi và GPU từ trang hãng",
+      "Tắt Fast Startup trong Control Panel → Power Options",
+      "Tạm tắt PCI Express Link State Power Management để cô lập lỗi"
+    ],
+    "keywords": ["0x9f", "9f", "sleep", "power", "shutdown", "fast startup"]
+  },
+  {
+    "id": "bsod-0xd1",
+    "group": "bsod",
+    "code": "0x000000D1",
+    "name": "DRIVER_IRQL_NOT_LESS_OR_EQUAL",
+    "summary": "Driver kernel-mode truy cập bộ nhớ phân trang ở mức IRQL quá cao.",
+    "causes": [
+      "Driver mạng (LAN/Wi-Fi), USB hoặc bộ lọc ổ đĩa bị lỗi",
+      "Phần mềm VPN/tường lửa bên thứ ba can thiệp tầng mạng"
+    ],
+    "steps": [
+      "Ghi nhận tên file .sys trên màn hình BSOD (vd ndis.sys, tcpip.sys, vgk.sys)",
+      "Cập nhật hoặc cài lại driver LAN/Wi-Fi chính hãng",
+      "Tạm gỡ phần mềm VPN/antivirus bên thứ ba để kiểm chứng"
+    ],
+    "keywords": ["0xd1", "d1", "irql", "ndis", "wifi", "lan"]
+  },
+  {
+    "id": "bsod-0x116",
+    "group": "bsod",
+    "code": "0x00000116",
+    "name": "VIDEO_TDR_FAILURE",
+    "summary": "Driver hiển thị (GPU) bị treo quá thời gian TDR và Windows không reset lại được.",
+    "causes": [
+      "GPU quá nhiệt (keo khô, quạt kẹt) hoặc nguồn PSU sụt áp",
+      "Driver GPU lỗi hoặc xung nhịp GPU ép xung quá mức",
+      "Lỗi phần cứng chip đồ họa/VRAM"
+    ],
+    "steps": [
+      "Đo nhiệt GPU bằng LibreHardwareMonitor (Tab 3), vệ sinh tản nhiệt",
+      "Dùng DDU gỡ sạch driver GPU trong Safe Mode rồi cài bản WHQL ổn định",
+      "Kiểm tra dây nguồn phụ PCIe và công suất PSU"
+    ],
+    "keywords": ["0x116", "116", "tdr", "gpu", "vga", "man hinh den"]
+  },
+  {
+    "id": "bsod-0x124",
+    "group": "bsod",
+    "code": "0x00000124",
+    "name": "WHEA_UNCORRECTABLE_ERROR",
+    "summary": "Lỗi phần cứng nghiêm trọng được báo cáo qua kiến trúc WHEA (CPU, mainboard, PCIe, nguồn).",
+    "causes": [
+      "CPU quá nhiệt hoặc điện áp Vcore không ổn định",
+      "Ép xung CPU/RAM/FCLK quá mức hoặc PSU sụt áp",
+      "Lỗi khe PCIe, SSD NVMe hoặc chính CPU/mainboard"
+    ],
+    "steps": [
+      "Reset BIOS về Load Optimized Defaults, tắt mọi cấu hình ép xung",
+      "Kiểm tra nhiệt độ CPU idle/tải bằng LibreHardwareMonitor",
+      "Thử tháo bớt thiết bị PCIe/NVMe phụ và kiểm tra nguồn điện"
+    ],
+    "keywords": ["0x124", "124", "whea", "cpu", "nhiet", "phan cung"]
+  },
+  {
+    "id": "bsod-0xf4",
+    "group": "bsod",
+    "code": "0x000000F4",
+    "name": "CRITICAL_OBJECT_TERMINATION",
+    "summary": "Một tiến trình hoặc luồng quan trọng (thường là csrss.exe/wininit) bị chấm dứt bất ngờ.",
+    "causes": [
+      "SSD/HDD mất kết nối tạm thời hoặc hỏng nặng",
+      "Cáp SATA lỏng/lỗi hoặc firmware SSD gặp bug"
+    ],
+    "steps": [
+      "Kiểm tra cáp nguồn/cáp dữ liệu SATA hoặc cắm lại khe M.2 NVMe",
+      "Kiểm tra SMART ổ đĩa bằng CrystalDiskInfo ngay lập tức",
+      "Sao lưu dữ liệu quan trọng trước khi chạy sửa lỗi hệ thống"
+    ],
+    "keywords": ["0xf4", "f4", "ssd", "sata", "mat ket noi"]
+  },
+  {
+    "id": "bsod-0xc000021a",
+    "group": "bsod",
+    "code": "0xC000021A",
+    "name": "WINLOGON_FATAL_ERROR",
+    "summary": "Tiến trình winlogon.exe hoặc csrss.exe gặp lỗi nghiêm trọng khiến Windows không đăng nhập được.",
+    "causes": [
+      "Tệp hệ thống hoặc Registry bị hỏng sau khi tắt nóng / cập nhật lỗi",
+      "Driver chữ ký số không hợp lệ khi bật Driver Signature Enforcement"
+    ],
+    "steps": [
+      "Vào Startup Settings chọn Disable Driver Signature Enforcement để thử vào máy",
+      "Chạy sfc /scannow và DISM RestoreHealth từ WinRE",
+      "Dùng System Restore hoặc gỡ bản cập nhật gần nhất trong WinRE"
+    ],
+    "keywords": ["c000021a", "0xc000021a", "winlogon", "csrss", "khong vao windows"]
+  },
+  {
+    "id": "bsod-0xc5",
+    "group": "bsod",
+    "code": "0x000000C5",
+    "name": "DRIVER_CORRUPTED_EXPOOL",
+    "summary": "Hệ thống phát hiện vùng nhớ pool mở rộng bị ghi đè hỏng bởi một driver.",
+    "causes": [
+      "Driver cũ hoặc phần mềm can thiệp kernel gây tràn bộ nhớ pool",
+      "RAM lỗi bit làm sai lệch cấu trúc pool"
+    ],
+    "steps": [
+      "Cập nhật toàn bộ driver thiết bị, ưu tiên mạng/âm thanh/storage",
+      "Chạy Memtest86+ để loại trừ lỗi RAM vật lý"
+    ],
+    "keywords": ["0xc5", "c5", "pool", "driver", "ram"]
+  },
+  {
+    "id": "bsod-0x1e",
+    "group": "bsod",
+    "code": "0x0000001E",
+    "name": "KMODE_EXCEPTION_NOT_HANDLED",
+    "summary": "Chương trình kernel-mode tạo ra ngoại lệ không được xử lý.",
+    "causes": [
+      "Driver xung đột hoặc lỗi tương thích phần cứng",
+      "RAM lỗi hoặc quá nhiệt"
+    ],
+    "steps": [
+      "Vào Safe Mode gỡ phần mềm/driver mới cài",
+      "Kiểm tra RAM và nhiệt độ CPU",
+      "Chạy sfc /scannow kiểm tra tệp hệ thống"
+    ],
+    "keywords": ["0x1e", "1e", "kmode", "kernel", "driver"]
+  },
+  {
+    "id": "bsod-0xbe",
+    "group": "bsod",
+    "code": "0x000000BE",
+    "name": "ATTEMPTED_WRITE_TO_READONLY_MEMORY",
+    "summary": "Một driver cố gắng ghi vào vùng bộ nhớ chỉ đọc.",
+    "causes": [
+      "Driver thiết bị hoặc phần mềm bảo mật lỗi",
+      "BIOS/firmware thiết bị quá cũ"
+    ],
+    "steps": [
+      "Kiểm tra file .sys đi kèm thông báo lỗi",
+      "Cập nhật driver hoặc gỡ driver lỗi trong Safe Mode"
+    ],
+    "keywords": ["0xbe", "be", "readonly", "driver"]
+  },
+  {
+    "id": "bsod-0xed",
+    "group": "bsod",
+    "code": "0x000000ED",
+    "name": "UNMOUNTABLE_BOOT_VOLUME",
+    "summary": "Windows không thể mount phân vùng khởi động (thường do hỏng NTFS hoặc lỗi ổ đĩa).",
+    "causes": [
+      "Hệ thống tập tin NTFS trên phân vùng Windows bị hỏng",
+      "Ổ cứng bad sector hoặc cáp kết nối kém"
+    ],
+    "steps": [
+      "Boot WinPE/WinRE kiểm tra SMART ổ đĩa trước khi ghi đè",
+      "Chạy chkdsk C: /f /r (sau khi đã sao lưu dữ liệu quan trọng)",
+      "Nạp lại BCD nếu phân vùng EFI/boot bị lỗi"
+    ],
+    "keywords": ["0xed", "ed", "unmountable", "chkdsk", "ntfs"]
+  },
+  {
+    "id": "wu-0x80070005",
+    "group": "winupdate",
+    "code": "0x80070005",
+    "name": "ERROR_ACCESS_DENIED",
+    "summary": "Windows Update bị từ chối quyền truy cập tệp hoặc Registry cần thiết để cài đặt.",
+    "causes": [
+      "Phần mềm diệt virus hoặc chính sách bảo mật chặn quyền ghi",
+      "Tài khoản không có quyền Administrator hoặc phân quyền thư mục hệ thống sai"
+    ],
+    "steps": [
+      "Đăng nhập tài khoản Administrator, tạm tắt phần mềm bảo mật bên thứ ba",
+      "Dừng wuauserv/bits, đổi tên thư mục C:\\Windows\\SoftwareDistribution",
+      "Chạy DISM /Online /Cleanup-Image /RestoreHealth rồi sfc /scannow"
+    ],
+    "keywords": ["80070005", "access denied", "quyen", "admin"]
+  },
+  {
+    "id": "wu-0x80070002",
+    "group": "winupdate",
+    "code": "0x80070002",
+    "name": "ERROR_FILE_NOT_FOUND",
+    "summary": "Một số tệp của gói cập nhật bị thiếu hoặc cache tải về bị hỏng.",
+    "causes": [
+      "Thư mục cache SoftwareDistribution bị hỏng",
+      "Đồng hồ hệ thống sai ngày giờ làm lỗi xác thực gói tải"
+    ],
+    "steps": [
+      "Kiểm tra ngày giờ và múi giờ Windows (UTC+7) chính xác",
+      "Dừng dịch vụ wuauserv, bits, cryptsvc; xóa/đổi tên SoftwareDistribution và catroot2",
+      "Khởi động lại các dịch vụ và bấm Check for updates lại"
+    ],
+    "keywords": ["80070002", "file not found", "softwaredistribution", "cache"]
+  },
+  {
+    "id": "wu-0x8007000d",
+    "group": "winupdate",
+    "code": "0x8007000D",
+    "name": "ERROR_INVALID_DATA",
+    "summary": "Dữ liệu cập nhật tải về hoặc thành phần Component Store (WinSxS) bị hỏng.",
+    "causes": [
+      "Gói cập nhật tải về không toàn vẹn",
+      "Component Store (WinSxS) có tệp hỏng"
+    ],
+    "steps": [
+      "Chạy DISM /Online /Cleanup-Image /RestoreHealth",
+      "Chạy sfc /scannow để khôi phục tệp hệ thống",
+      "Xóa cache SoftwareDistribution rồi tải lại bản cập nhật"
+    ],
+    "keywords": ["8007000d", "invalid data", "dism", "winsxs"]
+  },
+  {
+    "id": "wu-0x80070070",
+    "group": "winupdate",
+    "code": "0x80070070",
+    "name": "ERROR_DISK_FULL",
+    "summary": "Không đủ dung lượng trống trên phân vùng hệ thống hoặc phân vùng EFI/Recovery để cập nhật.",
+    "causes": [
+      "Ổ C: còn quá ít dung lượng trống (thường cần tối thiểu 15–20GB cho Feature Update)",
+      "Phân vùng EFI/System Reserved bị đầy (ít gặp hơn)"
+    ],
+    "steps": [
+      "Chạy Disk Cleanup (cleanmgr) chọn Clean up system files (xóa Windows Update Cleanup)",
+      "Dọn thư mục Temp và giải phóng thêm dung lượng ổ C:",
+      "Có thể gắn thêm USB trống để Windows Update dùng làm bộ nhớ đệm tạm"
+    ],
+    "keywords": ["80070070", "disk full", "het dung luong", "cleanmgr"]
+  },
+  {
+    "id": "wu-0x80070422",
+    "group": "winupdate",
+    "code": "0x80070422",
+    "name": "ERROR_SERVICE_DISABLED",
+    "summary": "Dịch vụ Windows Update (wuauserv) đang bị tắt (Disabled) nên không thể chạy.",
+    "causes": [
+      "Dịch vụ Windows Update bị tắt thủ công hoặc do công cụ tối ưu/GPO",
+      "Dịch vụ phụ thuộc (BITS, Cryptographic Services) không chạy"
+    ],
+    "steps": [
+      "Mở services.msc tìm Windows Update (wuauserv)",
+      "Đặt Startup type thành Manual hoặc Automatic rồi bấm Start",
+      "Kiểm tra tương tự với Background Intelligent Transfer Service (BITS)"
+    ],
+    "keywords": ["80070422", "service disabled", "wuauserv", "services.msc"]
+  },
+  {
+    "id": "wu-0x800705b4",
+    "group": "winupdate",
+    "code": "0x800705B4",
+    "name": "ERROR_TIMEOUT",
+    "summary": "Quá trình cập nhật hoặc liên hệ máy chủ Windows Update bị quá thời gian chờ.",
+    "causes": [
+      "Phần mềm bảo mật hoặc driver thiết bị làm chậm/treo tiến trình cài",
+      "Mạng chập chờn hoặc xung đột Windows Defender update"
+    ],
+    "steps": [
+      "Tháo bớt thiết bị USB ngoại vi không cần thiết",
+      "Tạm tắt antivirus bên thứ ba và thử chạy lại Windows Update",
+      "Khởi động lại máy để giải phóng tiến trình kẹt rồi cập nhật lại"
+    ],
+    "keywords": ["800705b4", "timeout", "treo", "usb"]
+  },
+  {
+    "id": "wu-0x80072ee7",
+    "group": "winupdate",
+    "code": "0x80072EE7",
+    "name": "ERROR_INTERNET_NAME_NOT_RESOLVED",
+    "summary": "Không phân giải được tên miền máy chủ Windows Update (lỗi DNS).",
+    "causes": [
+      "DNS mạng lỗi hoặc file hosts chặn tên miền Microsoft",
+      "Proxy/VPN đang cấu hình sai"
+    ],
+    "steps": [
+      "Chạy ipconfig /flushdns và đổi DNS sang 1.1.1.1 hoặc 8.8.8.8 để kiểm tra",
+      "Kiểm tra C:\\Windows\\System32\\drivers\\etc\\hosts xem có chặn update.microsoft.com không",
+      "Tắt VPN/Proxy tạm thời rồi thử lại"
+    ],
+    "keywords": ["80072ee7", "dns", "hosts", "khong ket noi"]
+  },
+  {
+    "id": "wu-0x80072efe",
+    "group": "winupdate",
+    "code": "0x80072EFE",
+    "name": "ERROR_INTERNET_CONNECTION_ABORTED",
+    "summary": "Kết nối tới máy chủ Windows Update bị ngắt giữa chừng khi đang tải.",
+    "causes": [
+      "Mạng không ổn định, rớt gói hoặc tường lửa cắt phiên TLS",
+      "Hệ thống cũ thiếu giao thức TLS 1.2 (Windows 7/Server cũ)"
+    ],
+    "steps": [
+      "Kiểm tra kết nối mạng ổn định, thử đổi mạng/tắt VPN",
+      "Tải trực tiếp gói .msu từ Microsoft Update Catalog để cài offline"
+    ],
+    "keywords": ["80072efe", "connection aborted", "tls", "msu"]
+  },
+  {
+    "id": "wu-0x800f081f",
+    "group": "winupdate",
+    "code": "0x800F081F",
+    "name": "CBS_E_SOURCE_MISSING",
+    "summary": "Không tìm thấy tệp nguồn cần thiết để cài tính năng (như .NET 3.5) hoặc gói cập nhật.",
+    "causes": [
+      "Cài .NET Framework 3.5 nhưng máy không có kết nối hoặc bị WSUS chặn",
+      "Component Store thiếu tệp gốc"
+    ],
+    "steps": [
+      "Mount ISO Windows cùng phiên bản (ví dụ ổ D:) rồi chạy: DISM /Online /Enable-Feature /FeatureName:NetFx3 /All /LimitAccess /Source:D:\\sources\\sxs",
+      "Chạy DISM /Online /Cleanup-Image /RestoreHealth"
+    ],
+    "keywords": ["800f081f", "netfx3", "dotnet 3.5", "sxs", "source missing"]
+  },
+  {
+    "id": "wu-0x800f0922",
+    "group": "winupdate",
+    "code": "0x800F0922",
+    "name": "CBS_E_INSTALLERS_FAILED",
+    "summary": "Trình cài đặt cập nhật thất bại (hay gặp khi phân vùng System Reserved quá nhỏ hoặc dịch vụ .NET/VPN cản trở).",
+    "causes": [
+      "Phân vùng EFI / System Reserved còn quá ít dung lượng trống",
+      "Kết nối VPN hoặc dịch vụ App Readiness đang tắt"
+    ],
+    "steps": [
+      "Ngắt VPN, kiểm tra dịch vụ App Readiness không bị Disabled",
+      "Kiểm tra dung lượng trống phân vùng EFI/System Reserved (nên còn ít nhất 15–20MB)",
+      "Chạy sfc /scannow và DISM RestoreHealth"
+    ],
+    "keywords": ["800f0922", "efi", "system reserved", "vpn"]
+  },
+  {
+    "id": "wu-0x80240034",
+    "group": "winupdate",
+    "code": "0x80240034",
+    "name": "WU_E_DOWNLOAD_FAILED",
+    "summary": "Tải xuống gói cập nhật thất bại giữa chừng.",
+    "causes": [
+      "Cache tải xuống bị lỗi hoặc mạng gián đoạn",
+      "Dịch vụ BITS bị kẹt hàng đợi"
+    ],
+    "steps": [
+      "Dừng wuauserv và bits, xóa nội dung trong C:\\Windows\\SoftwareDistribution\\Download",
+      "Khởi động lại dịch vụ và kiểm tra cập nhật lại"
+    ],
+    "keywords": ["80240034", "download failed", "bits"]
+  },
+  {
+    "id": "wu-0x8024402f",
+    "group": "winupdate",
+    "code": "0x8024402F",
+    "name": "WU_E_PT_ECP_EXTERNAL_ERROR",
+    "summary": "Lỗi kết nối hoặc proxy khi giao tiếp với máy chủ cập nhật.",
+    "causes": [
+      "Mạng công ty/proxy chặn hoặc đường truyền quốc tế chập chờn",
+      "Cài đặt Proxy trong WinHTTP chưa xóa"
+    ],
+    "steps": [
+      "Chạy netsh winhttp reset proxy bằng Admin nếu không dùng proxy",
+      "Kiểm tra mạng, thử tải gói .msu từ Microsoft Update Catalog"
+    ],
+    "keywords": ["8024402f", "proxy", "winhttp"]
+  },
+  {
+    "id": "wu-0x80248007",
+    "group": "winupdate",
+    "code": "0x80248007",
+    "name": "WU_E_DS_NODATA",
+    "summary": "Cơ sở dữ liệu DataStore của Windows Update bị thiếu hoặc hỏng bản ghi.",
+    "causes": [
+      "File DataStore.edb trong SoftwareDistribution bị hỏng",
+      "Dịch vụ Windows Installer hoặc BITS dừng đột ngột"
+    ],
+    "steps": [
+      "Dừng wuauserv, bits, cryptsvc",
+      "Đổi tên C:\\Windows\\SoftwareDistribution thành SoftwareDistribution.old",
+      "Bật lại dịch vụ và chạy Windows Update Troubleshooter"
+    ],
+    "keywords": ["80248007", "datastore", "softwaredistribution"]
+  },
+  {
+    "id": "wu-0xc1900101",
+    "group": "winupdate",
+    "code": "0xC1900101",
+    "name": "UPGRADE_DRIVER_ROLLBACK",
+    "summary": "Lỗi driver khi nâng cấp phiên bản Windows lớn (Feature Update), hệ thống tự rollback về bản cũ.",
+    "causes": [
+      "Driver GPU, âm thanh, Wi-Fi hoặc phần mềm diệt virus không tương thích bản Windows mới",
+      "Thiết bị ngoại vi gắn qua USB gây treo giai đoạn khởi động lại"
+    ],
+    "steps": [
+      "Tháo mọi USB/ổ rời không cần thiết khi nâng cấp",
+      "Cập nhật BIOS và các driver chính (chipset, GPU, mạng) trước khi nâng cấp",
+      "Tạm gỡ antivirus bên thứ ba và đảm bảo ổ C: trống trên 20GB"
+    ],
+    "keywords": ["c1900101", "0xc1900101", "rollback", "upgrade", "feature update"]
+  },
+  {
+    "id": "beep-ami-1s",
+    "group": "beep",
+    "vendor": "AMI BIOS",
+    "code": "1 ngắn",
+    "name": "POST bình thường / Lỗi làm tươi bộ nhớ",
+    "summary": "Trên đa số máy dùng AMI BIOS, 1 tiếng bíp ngắn khi bật nguồn báo hiệu POST thành công.",
+    "causes": [
+      "Nếu máy lên hình bình thường: đây là tiếng bíp báo POST đạt",
+      "Nếu máy không lên hình kèm 1 bíp ngắn: nghi ngờ lỗi làm tươi DRAM (Refresh Failure)"
+    ],
+    "steps": [
+      "Quan sát màn hình: nếu boot bình thường thì không phải lỗi",
+      "Nếu đen màn hình: tháo nguồn, vệ sinh và cắm lại RAM; thử thanh RAM khác. (Ý nghĩa có thể khác tùy đời máy/BIOS, đối chiếu tài liệu hãng)"
+    ],
+    "keywords": ["ami", "1 ngan", "post", "bip"]
+  },
+  {
+    "id": "beep-ami-2s",
+    "group": "beep",
+    "vendor": "AMI BIOS",
+    "code": "2 ngắn",
+    "name": "Lỗi Parity RAM (AMI)",
+    "summary": "Lỗi kiểm tra chẵn lẻ bộ nhớ (Memory Parity Error) trong 64KB RAM đầu tiên.",
+    "causes": [
+      "Thanh RAM lỏng chân, bám bụi hoặc hỏng chip nhớ",
+      "Khe cắm RAM trên mainboard tiếp xúc kém"
+    ],
+    "steps": [
+      "Tắt nguồn, rút dây điện, tháo RAM vệ sinh chân đồng và thổi bụi khe RAM",
+      "Thử từng thanh RAM ở từng khe khác nhau. (Đối chiếu tài liệu mainboard/BIOS cụ thể)"
+    ],
+    "keywords": ["ami", "2 ngan", "bip ram", "parity"]
+  },
+  {
+    "id": "beep-ami-3s",
+    "group": "beep",
+    "vendor": "AMI BIOS",
+    "code": "3 ngắn",
+    "name": "Lỗi Base 64K RAM (AMI)",
+    "summary": "Lỗi đọc/ghi vùng 64KB RAM cơ bản khi khởi tạo POST.",
+    "causes": [
+      "RAM không tương thích, lỏng hoặc hỏng",
+      "Khe RAM bẩn hoặc lỗi đường mạch RAM"
+    ],
+    "steps": [
+      "Cắm lại RAM chắc chắn (nghe tiếng tách hai đầu lẫy)",
+      "Thử đổi khe hoặc thay thanh RAM chuẩn khớp mainboard. (Đối chiếu tài liệu BIOS hãng)"
+    ],
+    "keywords": ["ami", "3 ngan", "bip ram", "64k"]
+  },
+  {
+    "id": "beep-ami-5s",
+    "group": "beep",
+    "vendor": "AMI BIOS",
+    "code": "5 ngắn",
+    "name": "Lỗi CPU / Bộ xử lý (AMI)",
+    "summary": "AMI BIOS phát 5 tiếng bíp ngắn khi phát hiện lỗi liên quan đến CPU.",
+    "causes": [
+      "CPU lắp chưa khớp hoặc chân socket cong/bẩn",
+      "BIOS quá cũ chưa hỗ trợ CPU mới gắn vào",
+      "Mainboard hoặc CPU hỏng"
+    ],
+    "steps": [
+      "Kiểm tra nguồn phụ CPU (4/8 pin ATX_12V) đã cắm chặt chưa",
+      "Tháo kiểm tra chân socket CPU và keo tản nhiệt",
+      "Kiểm tra danh sách hỗ trợ CPU của BIOS mainboard. (Đối chiếu tài liệu hãng)"
+    ],
+    "keywords": ["ami", "5 ngan", "cpu", "bip"]
+  },
+  {
+    "id": "beep-ami-1l2s",
+    "group": "beep",
+    "vendor": "AMI BIOS",
+    "code": "1 dài 2 ngắn",
+    "name": "Lỗi Card màn hình / Xuất hình (AMI)",
+    "summary": "Không khởi tạo được bộ điều khiển hiển thị (VGA/GPU).",
+    "causes": [
+      "Card đồ họa rời lỏng khe PCIe hoặc thiếu dây nguồn phụ PCIe",
+      "Cáp màn hình hoặc khe PCIe bẩn",
+      "Lỗi chip GPU"
+    ],
+    "steps": [
+      "Tháo card VGA rời, vệ sinh chân PCIe, cắm lại và kiểm tra dây nguồn PCIe",
+      "Nếu CPU có iGPU, tháo card rời để test xuất hình qua cổng trên mainboard. (Đối chiếu tài liệu hãng)"
+    ],
+    "keywords": ["ami", "1 dai 2 ngan", "vga", "gpu", "card man hinh"]
+  },
+  {
+    "id": "beep-ami-1l3s",
+    "group": "beep",
+    "vendor": "AMI BIOS",
+    "code": "1 dài 3 ngắn",
+    "name": "Lỗi RAM mở rộng / DAC VGA (AMI)",
+    "summary": "Thường gặp trên AMI BIOS mới khi không nhận RAM (hoặc lỗi DAC màn hình trên đời cũ).",
+    "causes": [
+      "Không lắp RAM hoặc tất cả thanh RAM tiếp xúc kém",
+      "Trên một số BIOS cũ: lỗi card đồ họa/màn hình"
+    ],
+    "steps": [
+      "Kiểm tra và cắm lại từng thanh RAM trước",
+      "Nếu RAM bình thường, kiểm tra tiếp card đồ họa rời. (Ý nghĩa có thể khác tùy đời BIOS)"
+    ],
+    "keywords": ["ami", "1 dai 3 ngan", "ram", "vga"]
+  },
+  {
+    "id": "beep-award-1l2s",
+    "group": "beep",
+    "vendor": "Award / Phoenix",
+    "code": "1 dài 2 ngắn",
+    "name": "Lỗi hiển thị / Card đồ họa (Award)",
+    "summary": "Award BIOS báo lỗi không tìm thấy hoặc không khởi tạo được card màn hình.",
+    "causes": [
+      "Card VGA lỏng khe PCIe/AGP hoặc thiếu nguồn phụ",
+      "Lỗi BIOS của card đồ họa hoặc khe cắm"
+    ],
+    "steps": [
+      "Tháo lắp lại card VGA, kiểm tra nguồn phụ 6/8-pin",
+      "Thử test với card đồ họa khác hoặc cổng onboard. (Đối chiếu tài liệu mainboard)"
+    ],
+    "keywords": ["award", "phoenix", "1 dai 2 ngan", "vga", "gpu"]
+  },
+  {
+    "id": "beep-award-1l3s",
+    "group": "beep",
+    "vendor": "Award / Phoenix",
+    "code": "1 dài 3 ngắn",
+    "name": "Lỗi bộ điều khiển bàn phím / VGA (Award)",
+    "summary": "Tùy phiên bản Award BIOS: báo lỗi bộ điều khiển bàn phím (cũ) hoặc lỗi RAM/VGA.",
+    "causes": [
+      "Thiết bị PS/2 hoặc USB chập chờn khi POST",
+      "Card đồ họa hoặc RAM tiếp xúc kém"
+    ],
+    "steps": [
+      "Rút hết bàn phím/chuột/USB ngoài rồi bật thử máy",
+      "Kiểm tra lại RAM và card đồ họa. (Đối chiếu tài liệu mainboard cụ thể)"
+    ],
+    "keywords": ["award", "phoenix", "1 dai 3 ngan", "ban phim", "vga"]
+  },
+  {
+    "id": "beep-award-cont",
+    "group": "beep",
+    "vendor": "Award / Phoenix",
+    "code": "Bíp liên tục (ngắn hoặc dài)",
+    "name": "Lỗi RAM hoặc Nguồn điện (Award)",
+    "summary": "Tiếng bíp lặp lại liên tục không dứt thường chỉ ra lỗi RAM chưa nhận hoặc nguồn PSU bất ổn.",
+    "causes": [
+      "RAM cắm lệch, chưa ăn khớp hoặc hỏng",
+      "Nguồn PSU sụt áp hoặc lỗi nút nguồn/mainboard"
+    ],
+    "steps": [
+      "Kiểm tra và cắm lại RAM từng thanh một",
+      "Thử bộ nguồn PSU khác nếu RAM đã test tốt. (Đối chiếu tài liệu hãng)"
+    ],
+    "keywords": ["award", "lien tuc", "bip ram", "psu", "nguon"]
+  },
+  {
+    "id": "beep-phoenix-1331",
+    "group": "beep",
+    "vendor": "Phoenix BIOS",
+    "code": "1-3-3-1",
+    "name": "Lỗi Autosize DRAM (Phoenix)",
+    "summary": "Chuỗi bíp 4 nhịp 1-3-3-1 đặc trưng của Phoenix BIOS khi nhận diện dung lượng RAM thất bại.",
+    "causes": [
+      "Thanh RAM hỏng hoặc không tương thích bus/loại RAM",
+      "Chân khe RAM bẩn"
+    ],
+    "steps": [
+      "Tháo toàn bộ RAM, vệ sinh khe và thử từng thanh chuẩn",
+      "Clear CMOS nếu vừa chỉnh sai thông số RAM trong BIOS. (Đối chiếu tài liệu máy)"
+    ],
+    "keywords": ["phoenix", "1-3-3-1", "1 3 3 1", "ram"]
+  },
+  {
+    "id": "beep-dell-2",
+    "group": "beep",
+    "vendor": "Dell (Bíp / LED)",
+    "code": "2 bíp (hoặc LED 2 hổ phách, 1 trắng)",
+    "name": "Không phát hiện RAM (Dell)",
+    "summary": "Dell OptiPlex/Latitude/Inspiron báo không nhận thấy mô-đun bộ nhớ khi khởi động.",
+    "causes": [
+      "Chưa cắm RAM hoặc RAM lỏng sau khi di chuyển/vệ sinh",
+      "Thanh RAM hỏng hoàn toàn"
+    ],
+    "steps": [
+      "Tháo pin/nguồn, lắp lại RAM chắc chắn hoặc đổi sang thanh RAM đang chạy tốt",
+      "Lưu ý: mã LED 2-1 trên một số dòng Dell mới cũng có thể chỉ lỗi CPU — đối chiếu bảng Diagnostic LED theo đúng Service Tag trên trang Dell"
+    ],
+    "keywords": ["dell", "2 bip", "2 1", "amber", "ho phach", "ram"]
+  },
+  {
+    "id": "beep-dell-3",
+    "group": "beep",
+    "vendor": "Dell (Bíp / LED)",
+    "code": "3 bíp (hoặc LED 2-3 / 2-6)",
+    "name": "Lỗi Chipset / Mainboard (Dell)",
+    "summary": "Cảnh báo lỗi hệ thống bo mạch chủ, chipset hoặc RTC.",
+    "causes": [
+      "Pin CMOS yếu hoặc dữ liệu CMOS bị lỗi",
+      "Lỗi phần cứng trên bo mạch chủ"
+    ],
+    "steps": [
+      "Thử tháo pin CMOS 5 phút hoặc thay pin CR2032 mới để xả tĩnh điện",
+      "Rút hết thiết bị ngoại vi, ổ cứng, chỉ giữ 1 thanh RAM để kiểm tra tối thiểu. (Đối chiếu tài liệu Dell theo model)"
+    ],
+    "keywords": ["dell", "3 bip", "cmos", "mainboard", "chipset"]
+  },
+  {
+    "id": "beep-dell-4",
+    "group": "beep",
+    "vendor": "Dell (Bíp / LED)",
+    "code": "4 bíp (hoặc LED 2-4)",
+    "name": "Lỗi đọc/ghi RAM (Dell)",
+    "summary": "Phát hiện có thanh RAM nhưng kiểm tra đọc/ghi bộ nhớ thất bại.",
+    "causes": [
+      "RAM bị lỗi chip nhớ hoặc sai chuẩn điện áp (DDR3 vs DDR3L)",
+      "Khe RAM bẩn"
+    ],
+    "steps": [
+      "Kiểm tra đúng chuẩn RAM (ví dụ DDR3L 1.35V vs DDR3 1.5V trên máy Dell đời cũ)",
+      "Test từng thanh ở từng khe. (Đối chiếu tài liệu Dell theo model)"
+    ],
+    "keywords": ["dell", "4 bip", "2 4", "ram", "ddr3l"]
+  },
+  {
+    "id": "beep-dell-7",
+    "group": "beep",
+    "vendor": "Dell (Bíp / LED)",
+    "code": "7 bíp",
+    "name": "Lỗi CPU / Bộ xử lý (Dell)",
+    "summary": "Dell báo lỗi khởi tạo CPU trong quá trình POST.",
+    "causes": [
+      "CPU lỏng socket hoặc hỏng",
+      "Nguồn cấp CPU không ổn định"
+    ],
+    "steps": [
+      "Kiểm tra nguồn và thử xả tĩnh điện (rút sạc, tháo pin, giữ nút nguồn 15 giây)",
+      "Kiểm tra lại CPU nếu là máy bàn (desktop). (Đối chiếu tài liệu Dell theo model)"
+    ],
+    "keywords": ["dell", "7 bip", "cpu"]
+  },
+  {
+    "id": "beep-hp-3l2s",
+    "group": "beep",
+    "vendor": "HP (Bíp / LED)",
+    "code": "3 dài 2 ngắn",
+    "name": "Lỗi bộ nhớ / Không nhận RAM (HP)",
+    "summary": "Trên nhiều dòng HP ProBook/EliteBook/Desktop, 3 bíp dài + 2 bíp ngắn (hoặc nháy LED) báo lỗi RAM.",
+    "causes": [
+      "RAM lỏng hoặc hỏng",
+      "Lắp sai loại RAM không tương thích"
+    ],
+    "steps": [
+      "Tháo lắp lại RAM, thử từng thanh và vệ sinh chân tiếp xúc",
+      "Đối chiếu bảng HP Blink/Beep Codes theo đúng dòng máy vì mẫu bíp có thể khác theo năm sản xuất"
+    ],
+    "keywords": ["hp", "3 dai 2 ngan", "bip ram", "probook", "elitebook"]
+  },
+  {
+    "id": "beep-hp-bios",
+    "group": "beep",
+    "vendor": "HP (Bíp / LED)",
+    "code": "2 dài 2 ngắn (hoặc 5 dài)",
+    "name": "Lỗi BIOS Corruption / Hệ thống (HP)",
+    "summary": "Trên các dòng HP phổ biến, 2 dài 2 ngắn thường báo BIOS bị hỏng; 5 tiếng bíp dài thường báo lỗi bo mạch/CPU.",
+    "causes": [
+      "Cập nhật BIOS giữa chừng bị mất điện hoặc lỗi flash",
+      "Lỗi phần cứng bo mạch chủ"
+    ],
+    "steps": [
+      "Thử tổ hợp phím khôi phục BIOS của HP (Win + B hoặc Win + V khi bật nguồn) nếu máy hỗ trợ HP BIOS Recovery",
+      "Đối chiếu tài liệu HP chính thức theo mã sản phẩm để xác định đúng mã bíp/đèn"
+    ],
+    "keywords": ["hp", "2 dai 2 ngan", "5 dai", "bios", "recovery"]
+  }
+]

@@ -37,10 +37,15 @@
             <div class="stats-pop-row"><span>Đang online</span><strong id="stats-pop-online">—</strong></div>
             <div class="stats-pop-row"><span>Truy cập hôm nay</span><strong id="stats-pop-today">—</strong></div>
             <div class="stats-pop-row"><span>Tổng truy cập</span><strong id="stats-pop-total">—</strong></div>
+            <div class="stats-week" id="stats-week-wrap" hidden>
+              <div class="stats-week-title">7 ngày gần nhất</div>
+              <div class="stats-bars" id="stats-week-bars" role="list" aria-label="Lượt truy cập 7 ngày gần nhất"></div>
+            </div>
             <div class="meta stats-pop-day">Ngày (UTC+7): <span id="stats-pop-day">—</span></div>
           </div>
         </div>
         <button type="button" class="btn-ghost search-trigger" id="open-search" title="Tìm kiếm nhanh (Ctrl+K)" aria-label="Tìm kiếm nhanh">🔍 <span class="btn-label">Tìm</span> <kbd class="kbd">Ctrl+K</kbd></button>
+        <button type="button" class="btn-ghost" id="open-qr" title="Tạo mã QR offline chuyển sang điện thoại" aria-label="Tạo mã QR offline">QR</button>
         <button type="button" class="btn-ghost" id="wake-toggle" aria-pressed="false" hidden>Giữ sáng</button>
         <button type="button" class="icon-btn" id="theme-toggle" aria-pressed="false">Sáng</button>
         <button type="button" class="btn-ghost" id="open-settings">Cài đặt</button>
@@ -292,6 +297,7 @@ bcdedit /enum all</pre>
           </div>
         </div>
       </article>
+      <div id="hw-local-tool-mount" hidden></div>
 
       <article class="card">
         <h3>Quy trình test nhanh</h3>
@@ -333,6 +339,31 @@ chkdsk C: /f</pre>
           <a href="https://hdd.by/victoria/" target="_blank" rel="noopener noreferrer">Victoria HDD/SSD</a>
           <a href="https://github.com/LibreHardwareMonitor/LibreHardwareMonitor" target="_blank" rel="noopener noreferrer">LibreHardwareMonitor</a>
         </div>
+      </article>
+
+      <article class="card">
+        <details id="err-lookup-details" class="err-details">
+          <summary class="err-summary-toggle">
+            <div>
+              <h3>Tra cứu mã lỗi BSOD / Windows Update / Bíp BIOS</h3>
+              <p class="sub" style="margin:2px 0 0">Chạy hoàn toàn offline (46 mã lỗi phổ biến). Bấm để mở/gập hoặc tìm nhanh qua <code>Ctrl+K</code>.</p>
+            </div>
+            <span class="badge">Mở / Gập</span>
+          </summary>
+          <div class="err-lookup-body">
+            <div class="drive-toolbar" style="margin-top:8px">
+              <input type="search" id="err-lookup-search" placeholder="Tìm mã lỗi (vd 0x7b, 80070005, bip ram, dell 2 1)…" autocomplete="off" aria-label="Tìm mã lỗi">
+            </div>
+            <div class="filter-bar" role="group" aria-label="Lọc nhóm mã lỗi" style="margin-top:8px">
+              <button type="button" class="chip" data-err-filter="all" aria-pressed="true">Tất cả</button>
+              <button type="button" class="chip" data-err-filter="bsod" aria-pressed="false">BSOD</button>
+              <button type="button" class="chip" data-err-filter="winupdate" aria-pressed="false">Windows Update</button>
+              <button type="button" class="chip" data-err-filter="beep" aria-pressed="false">Bíp BIOS</button>
+            </div>
+            <p class="status" id="err-lookup-status">Đang chuẩn bị dữ liệu mã lỗi offline…</p>
+            <div class="err-grid" id="err-lookup-list"></div>
+          </div>
+        </details>
       </article>
     </section>
 
@@ -397,7 +428,10 @@ chkdsk C: /f</pre>
         <div class="callout" id="rc-shell-warn" hidden><strong>Cảnh báo ký tự shell (CMD)</strong> Đường dẫn đang chứa ký tự đặc biệt (<code>&amp; | ; &lt; &gt; ^ ` $</code>). Hãy kiểm tra kỹ trước khi dán vào CMD hoặc chuyển sang đầu ra <b>PowerShell</b>.</div>
         <div class="cmd">
           <header><div><span class="shell" id="rc-shell-badge">powershell</span> <b>Lệnh sinh ra</b></div>
-            <button type="button" class="copy" id="rc-copy">Copy lệnh</button>
+            <div class="btn-row">
+              <button type="button" class="btn-ghost" id="rc-qr" style="min-height:34px;font-size:0.82rem">QR</button>
+              <button type="button" class="copy" id="rc-copy">Copy lệnh</button>
+            </div>
           </header>
           <pre id="rc-out"></pre>
           <p class="note">Lần đầu trên máy mới: <code>rclone config</code> rồi tạo remote Drive tên <code>drive5tb</code>. File .tib lớn nên để <code>--drive-chunk-size 64M</code> trở lên.</p>
@@ -451,6 +485,7 @@ rclone hashsum MD5 "E:\Can-cuu"</pre>
           <button type="button" class="btn-amber" id="apps-download-ps1" disabled>Tải script download-rescue.ps1 (0 đã chọn)</button>
         </div>
         <div class="apps-grid" id="apps-grid"></div>
+        <div id="apps-local-tool-mount" style="margin-top:12px" hidden></div>
         <p class="status" id="apps-status">Đang tải…</p>
       </article>
     </section>
@@ -472,6 +507,82 @@ rclone hashsum MD5 "E:\Can-cuu"</pre>
         </div>
         <p class="status err" id="subnet-err" hidden></p>
         <div class="subnet-grid" id="subnet-out"></div>
+      </article>
+
+      <article class="card">
+        <h3>Chia dải mạng VLSM + Bảng đối chiếu</h3>
+        <p class="sub">Nhập mạng gốc CIDR và danh sách số host cần (theo dòng hoặc dấu phẩy, hỗ trợ <code>Tên:Số</code> hoặc chỉ số). Tự sắp xếp giảm dần và cấp dải liên tiếp (đúng cả <code>/30</code>, <code>/31</code>, <code>/32</code>).</p>
+        <form class="builder" id="vlsm-form">
+          <div class="grid-2">
+            <label class="field">Mạng gốc (CIDR)
+              <input id="vlsm-base" type="text" value="192.168.10.0/24" placeholder="192.168.10.0/24" autocomplete="off">
+            </label>
+            <label class="field">Danh sách nhóm &amp; số host
+              <input id="vlsm-hosts" type="text" value="VLAN10:60, VLAN20:30, VLAN30:12, P2P:2" placeholder="VLAN10:60, VLAN20:30, P2P:2" autocomplete="off">
+            </label>
+          </div>
+          <div class="flags">
+            <label><input type="checkbox" id="vlsm-p2p31" checked> Dùng <code>/31</code> cho liên kết 2 host (RFC 3021 P2P)</label>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-ghost" id="vlsm-copy-md" data-copy="">Copy Markdown</button>
+            <button type="button" class="btn-ghost" id="vlsm-copy-csv" data-copy="">Copy CSV</button>
+          </div>
+        </form>
+        <p class="status err" id="vlsm-err" hidden></p>
+        <div id="vlsm-out" style="margin-top:10px"></div>
+      </article>
+
+      <article class="card">
+        <h3>Trình sinh lệnh sửa lỗi Windows / WinPE / Máy in</h3>
+        <p class="sub">Chọn tình huống, điền tham số và chuyển đổi đầu ra <b>PowerShell</b> hoặc <b>CMD</b>. Tự kiểm tra ký tự ổ đĩa và cảnh báo ký tự shell nhạy cảm.</p>
+        <form class="builder" id="cb-form">
+          <div class="grid-2">
+            <label class="field">Tình huống
+              <select id="cb-scenario">
+                <option value="boot">Sửa Boot (WinPE)</option>
+                <option value="dism">DISM / SFC Offline (WinPE)</option>
+                <option value="printer">Máy in &amp; Print Spooler</option>
+                <option value="network">Mạng Windows &amp; USB Token</option>
+              </select>
+            </label>
+            <label class="field">Đầu ra dòng lệnh
+              <select id="cb-shell">
+                <option value="ps">PowerShell</option>
+                <option value="cmd">CMD</option>
+              </select>
+            </label>
+            <label class="field" id="cb-row-win-drive">Ký tự phân vùng Windows (A–Z)
+              <input id="cb-win-drive" type="text" maxlength="1" value="C" autocomplete="off">
+            </label>
+            <div class="grid-2" id="cb-row-boot" style="grid-column:span 1">
+              <label class="field">Phân vùng EFI (A–Z)
+                <input id="cb-efi-drive" type="text" maxlength="1" value="S" autocomplete="off">
+              </label>
+              <label class="field">Chế độ Boot
+                <select id="cb-boot-mode">
+                  <option value="UEFI">UEFI</option>
+                  <option value="Legacy">Legacy / MBR</option>
+                  <option value="ALL">ALL (UEFI + BIOS)</option>
+                </select>
+              </label>
+            </div>
+            <label class="field" id="cb-row-dism" hidden>Đường dẫn install.wim / install.esd (tùy chọn)
+              <input id="cb-wim-path" type="text" placeholder="VD: D:\sources\install.wim:1" autocomplete="off">
+            </label>
+            <label class="field" id="cb-row-printer" hidden>Tên máy in mẫu
+              <input id="cb-printer-name" type="text" value="MayIn-VanPhong" placeholder="MayIn-VanPhong" autocomplete="off">
+            </label>
+          </div>
+        </form>
+        <p class="status err" id="cb-err" hidden></p>
+        <div class="callout" id="cb-cmd-warn" hidden><strong>Cảnh báo ký tự shell (CMD)</strong> Tham số chứa ký tự nhạy cảm (<code>&amp; | ; &lt; &gt; ^ ` $</code>). Hãy kiểm tra kỹ hoặc chuyển sang đầu ra <b>PowerShell</b>.</div>
+        <div class="cmd">
+          <header><div><span class="shell" id="cb-shell-badge">powershell</span> <b>Lệnh sinh ra</b></div>
+            <button type="button" class="copy" id="cb-copy">Copy lệnh</button>
+          </header>
+          <pre id="cb-out"></pre>
+        </div>
       </article>
 
       <article class="card">
@@ -604,6 +715,42 @@ net start spooler</pre>
           </div>
         </form>
         <div id="log-list" class="log-list"></div>
+      </article>
+
+      <article class="card">
+        <h3>Mẫu phiếu bàn giao xử lý máy</h3>
+        <p class="sub">Điền thông tin hoặc bấm <b>Kéo dữ liệu đang có</b> để gộp checklist đã tích (Tab 1–3) và nhật ký cứu hộ. Nháp tự lưu trên trình duyệt này.</p>
+        <form class="builder" id="ho-form">
+          <div class="grid-2">
+            <label class="field">Tiêu đề / Mã phiếu
+              <input id="ho-title" type="text" maxlength="120" value="Phiếu bàn giao xử lý máy" autocomplete="off">
+            </label>
+            <label class="field">Dòng máy / Serial
+              <input id="ho-device" type="text" maxlength="120" placeholder="VD: Laptop Dell Latitude 5420 / SN: ABC123" autocomplete="off">
+            </label>
+            <label class="field">Kết quả / Trạng thái
+              <input id="ho-result" type="text" maxlength="120" value="Hoạt động ổn định" autocomplete="off">
+            </label>
+            <label class="field">Người kiểm tra
+              <input id="ho-tech" type="text" maxlength="80" placeholder="VD: Kỹ thuật viên IT" autocomplete="off">
+            </label>
+          </div>
+          <label class="field">Mô tả lỗi
+            <textarea id="ho-symptom" maxlength="500" placeholder="VD: Không vào được Windows, mất phân vùng EFI"></textarea>
+          </label>
+          <label class="field">Cách đã xử lý &amp; Kiểm tra
+            <textarea id="ho-action" maxlength="2000" placeholder="VD: Tạo lại EFI 100MB FAT32, chạy bcdboot, kiểm tra SMART SSD OK"></textarea>
+          </label>
+          <div class="btn-row">
+            <button type="button" class="btn-ghost" id="ho-pull">Kéo dữ liệu đang có</button>
+            <button type="button" class="btn-ghost" id="ho-clear">Xóa nháp</button>
+            <button type="button" class="btn" id="ho-export-md">Xuất .md</button>
+            <button type="button" class="btn-amber" id="ho-print">In phiếu / Lưu PDF</button>
+          </div>
+        </form>
+        <div class="handover-preview" id="handover-print-area">
+          <div id="ho-preview"></div>
+        </div>
       </article>
     </section>
 
@@ -749,6 +896,26 @@ net start spooler</pre>
       <p class="meta" style="margin:8px 0 0">Phím tắt: <code>Ctrl+K</code> mở/đóng · <code>↑</code> <code>↓</code> chọn · <code>Enter</code> đi tới · <code>Esc</code> thoát.</p>
     </div>
   </div>
+  <div class="modal" id="qr-modal" hidden>
+    <div class="dialog qr-dialog" role="dialog" aria-modal="true" aria-label="Tạo mã QR offline">
+      <div class="qr-head">
+        <h3>Tạo mã QR offline (chuyển sang iPhone)</h3>
+        <button type="button" class="btn-ghost" id="qr-close" aria-label="Đóng">×</button>
+      </div>
+      <p class="sub">Chạy 100% offline trên trình duyệt (ISO/IEC 18004, nền trắng quiet zone 4 ô). Tối đa 250 byte UTF-8.</p>
+      <label class="field">Nội dung / URL / Lệnh ngắn
+        <textarea id="qr-input" rows="3" placeholder="Dán URL, tên file, lệnh ngắn…" autocomplete="off"></textarea>
+      </label>
+      <div class="qr-meta-row">
+        <span class="meta" id="qr-byte-count">0 / 250 byte</span>
+        <button type="button" class="btn" id="qr-download" disabled>Tải PNG</button>
+      </div>
+      <p class="status err" id="qr-err" hidden></p>
+      <div class="qr-canvas-wrap">
+        <canvas id="qr-canvas" hidden></canvas>
+      </div>
+    </div>
+  </div>
   <div class="toast" id="toast" hidden>Đã copy</div>
 
   <script src="js/gdrive-config.js"></script>
@@ -756,8 +923,11 @@ net start spooler</pre>
   <script src="js/rescue-apps.js"></script>
   <script src="js/app.js"></script>
   <script src="js/network-tools.js"></script>
+  <script src="js/command-builder.js"></script>
   <script src="js/stats.js"></script>
   <script src="js/vn-holidays.js"></script>
+  <script src="js/error-lookup.js"></script>
+  <script src="js/qr-offline.js"></script>
   <script src="js/search.js"></script>
 </body>
 </html>

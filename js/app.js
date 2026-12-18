@@ -260,6 +260,7 @@
       checklists: loadChecks(),
       rescueLogs: Array.isArray(readJsonStorage("tnhan-rescue-logs", [])) ? readJsonStorage("tnhan-rescue-logs", []) : [],
       customHolidays: Array.isArray(readJsonStorage("tnhan-custom-holidays", [])) ? readJsonStorage("tnhan-custom-holidays", []) : [],
+      handoverDraft: isPlainObject(readJsonStorage("tnhan-handover-draft", {})) ? readJsonStorage("tnhan-handover-draft", {}) : {},
       uiPrefs: {
         theme: localStorage.getItem("tnhan-theme") === "light" ? "light" : "dark",
         holidayBarCollapsed: localStorage.getItem("tnhan-holiday-bar-collapsed") === "1"
@@ -387,6 +388,19 @@
       out.parts.push(out.customHolidays.length + " lễ riêng");
     }
 
+    if (isPlainObject(data.handoverDraft)) {
+      const hd = data.handoverDraft;
+      out.handoverDraft = {
+        title: String(hd.title || "Phiếu bàn giao xử lý máy").trim().slice(0, 120),
+        device: String(hd.device || "").trim().slice(0, 120),
+        symptom: String(hd.symptom || "").trim().slice(0, 500),
+        action: String(hd.action || "").trim().slice(0, 2000),
+        result: String(hd.result || "Hoạt động ổn định").trim().slice(0, 120),
+        tech: String(hd.tech || "").trim().slice(0, 80)
+      };
+      out.parts.push("phiếu bàn giao");
+    }
+
     if (isPlainObject(data.uiPrefs)) {
       out.uiPrefs = {
         theme: data.uiPrefs.theme === "light" ? "light" : "dark",
@@ -431,6 +445,13 @@
         if (window.TNhanHolidays.renderCustomList) window.TNhanHolidays.renderCustomList();
         if (window.TNhanHolidays.renderNoticeBar) window.TNhanHolidays.renderNoticeBar();
         if (window.TNhanHolidays.renderHolidaysTab) window.TNhanHolidays.renderHolidaysTab();
+      }
+    }
+    if (validated.handoverDraft) {
+      localStorage.setItem("tnhan-handover-draft", JSON.stringify(validated.handoverDraft));
+      if (window.TNhanNet && window.TNhanNet.fillHandoverForm) {
+        window.TNhanNet.fillHandoverForm(validated.handoverDraft);
+        if (window.TNhanNet.renderHandoverPreview) window.TNhanNet.renderHandoverPreview();
       }
     }
     if (validated.uiPrefs) {
@@ -649,6 +670,12 @@
     if (tab) { switchTab(tab.dataset.tab); return; }
     if (ev.target.id === "rc-copy") {
       copyText($("rc-out").textContent, ev.target);
+      return;
+    }
+    if (ev.target.id === "rc-qr") {
+      if (window.TNhanQR && window.TNhanQR.openModal) {
+        window.TNhanQR.openModal($("rc-out") ? $("rc-out").textContent : "");
+      }
       return;
     }
     const copyBtn = ev.target.closest("[data-copy]");

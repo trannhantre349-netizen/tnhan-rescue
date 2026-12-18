@@ -303,6 +303,7 @@
             ? "<span class='badge'>MẪU</span>"
             : "<div class='btn-row'>" +
                 "<a class='btn' href='" + esc(safeHref(href)) + "' target='_blank' rel='noopener noreferrer'>Tải trực tiếp</a>" +
+                "<button type='button' class='btn-ghost' data-qr='" + esc(safeHref(href)) + "'>QR</button>" +
                 "<button type='button' class='btn-ghost' data-copy='" + esc(curl) + "'>curl</button>" +
                 "<button type='button' class='btn-ghost' data-copy='" + esc(wget) + "'>wget</button>" +
                 "<button type='button' class='btn-ghost' data-copy='" + esc(rclone) + "'>rclone</button>" +

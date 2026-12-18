@@ -594,7 +594,7 @@ footer.site ul { margin: 8px 0 0; padding-left: 18px; }
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 240px;
+  width: min(276px, calc(100vw - 24px));
   background: var(--bg-elev);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -612,6 +612,70 @@ footer.site ul { margin: 8px 0 0; padding-left: 18px; }
   font-size: 0.86rem;
 }
 .stats-pop-row strong { color: var(--cyan); font-family: var(--mono); }
+.stats-week {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin-top: 2px;
+  display: grid;
+  gap: 6px;
+}
+.stats-week[hidden] { display: none; }
+.stats-week-title {
+  font-size: 0.76rem;
+  color: var(--muted);
+  font-weight: 650;
+}
+.stats-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  align-items: end;
+}
+.stats-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.stats-bar-val {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  color: var(--muted);
+  line-height: 1;
+}
+.stats-bar-track {
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--bg-soft);
+  border-radius: 6px;
+  padding: 2px;
+}
+.stats-bar-fill {
+  width: 100%;
+  border-radius: 4px;
+  background: var(--cyan);
+  transition: height 0.25s ease;
+}
+.stats-bar-fill.is-zero {
+  background: color-mix(in srgb, var(--muted) 35%, transparent);
+}
+.stats-bar-col.is-today .stats-bar-fill {
+  background: var(--amber);
+}
+.stats-bar-col.is-today .stats-bar-val,
+.stats-bar-col.is-today .stats-bar-day {
+  color: var(--amber);
+  font-weight: 700;
+}
+.stats-bar-day {
+  font-size: 0.66rem;
+  color: var(--muted);
+  line-height: 1;
+}
 .stats-pop-day { font-size: 0.76rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px; }
 
 /* Băng rôn thông báo lễ chạy ngang (Marquee Ticker) dưới Tabbar */
@@ -747,8 +811,89 @@ footer.site ul { margin: 8px 0 0; padding-left: 18px; }
 }
 .cal-detail ul { margin: 6px 0 0; padding-left: 18px; }
 
+/* Tab 3 — Tra cứu mã lỗi BSOD / Windows Update / Bíp BIOS */
+.err-details { display: block; }
+.err-summary-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+.err-summary-toggle::-webkit-details-marker { display: none; }
+.err-summary-toggle h3 { margin: 0; }
+.err-lookup-body { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; }
+.err-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 10px;
+}
+.err-card {
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.err-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.err-code {
+  font-family: var(--mono);
+  font-weight: 800;
+  color: var(--cyan);
+  font-size: 0.92rem;
+}
+.err-name { font-size: 0.9rem; word-break: break-word; }
+.err-badges { display: flex; gap: 4px; flex-wrap: wrap; }
+.err-g-bsod { background: rgba(251, 113, 133, 0.16); color: var(--danger); }
+.err-g-winupdate { background: var(--cyan-dim); color: var(--cyan); }
+.err-g-beep { background: var(--amber-dim); color: var(--amber); }
+.err-summary { margin: 0; font-size: 0.86rem; }
+.err-sec-title { font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-top: 2px; }
+.err-list { margin: 0; padding-left: 18px; font-size: 0.84rem; display: grid; gap: 3px; }
+.err-copy-btn { min-height: 32px; font-size: 0.8rem; padding: 0 10px; }
+
+/* Phiếu bàn giao xử lý máy (Tab 7) */
+.handover-preview {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  background: var(--bg-soft);
+}
+.ho-doc-title { margin: 0 0 6px; font-size: 1.04rem; color: var(--cyan); }
+.ho-doc-meta { font-size: 0.84rem; color: var(--muted); padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.ho-doc-sec { margin-top: 10px; font-size: 0.88rem; }
+.ho-doc-sec p { margin: 4px 0 0; }
+.ho-pre { white-space: pre-wrap; word-break: break-word; }
+
+/* Modal QR offline */
+.qr-dialog { width: min(420px, 100%); display: grid; gap: 10px; }
+.qr-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.qr-head h3 { margin: 0; }
+.qr-dialog .sub { margin: 0; }
+.qr-meta-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.qr-canvas-wrap {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+}
+.qr-canvas-wrap canvas { display: block; max-width: 100%; height: auto !important; image-rendering: pixelated; }
+
 @media (max-width: 860px) {
-  .grid-2, .grid-3, .apps-grid, .subnet-grid { grid-template-columns: 1fr; }
+  .grid-2, .grid-3, .apps-grid, .subnet-grid, .err-grid { grid-template-columns: 1fr; }
   .file { grid-template-columns: 1fr; }
   .brand p { display: none; }
   .tabbar { top: 60px; }
@@ -761,6 +906,12 @@ footer.site ul { margin: 8px 0 0; padding-left: 18px; }
   .cal-cell { min-height: 52px; padding: 4px; }
   .holiday-notice { flex-wrap: wrap; gap: 6px 8px; padding: 8px 10px; }
   .hn-marquee { order: 3; flex: 1 1 100%; }
+  .stats-popover {
+    position: fixed;
+    top: 66px;
+    right: 10px;
+    width: min(280px, calc(100vw - 20px));
+  }
 }
 
 /* In sổ tay / Xuất PDF sạch */
@@ -780,4 +931,23 @@ footer.site ul { margin: 8px 0 0; padding-left: 18px; }
   }
   .cmd pre, .cmd .note, .card .sub, .meta { color: #111111 !important; }
   a { color: #000000 !important; text-decoration: underline; }
+
+  body.print-handover main.wrap > section:not(#panel-net) { display: none !important; }
+  body.print-handover #panel-net > article.card { display: none !important; }
+  body.print-handover #panel-net > article.card:last-child {
+    display: block !important;
+    border: 0 !important;
+    padding: 0 !important;
+  }
+  body.print-handover #panel-net > article.card:last-child > h3,
+  body.print-handover #panel-net > article.card:last-child > p,
+  body.print-handover #ho-form { display: none !important; }
+  body.print-handover .handover-preview {
+    border: 1px solid #888888 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin-top: 0 !important;
+  }
+  body.print-handover .ho-doc-title,
+  body.print-handover .ho-doc-meta { color: #000000 !important; border-color: #cccccc !important; }
 }

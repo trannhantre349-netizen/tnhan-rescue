@@ -4,6 +4,40 @@
    * Dữ liệu lấy trực tiếp từ GitHub API (repos chính chủ) ngày 16/12/2026.
    * Nút "curl" sinh lệnh PowerShell tự truy vấn Releases mới nhất rồi tải asset khớp mẫu.
    */
+  /**
+   * Cấu hình gắn sẵn công cụ cá nhân (bật khi repo đã public và có Releases + SHA256 thật).
+   * Đặt enabled: true, điền releaseUrl (HTTPS thuộc GitHub allowlist) và sha256 (64 ký tự hex).
+   */
+  const LOCAL_TOOLS = {
+    bootcuuhoTNhan: {
+      enabled: false,
+      repo: "",
+      releaseUrl: "",
+      sha256: "",
+      version: ""
+    }
+  };
+
+  const LOCAL_ALLOWED_HOSTS = [
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+    "codeload.github.com"
+  ];
+
+  function validateLocalTool(cfg) {
+    if (!cfg || cfg.enabled !== true) return false;
+    const rel = String(cfg.releaseUrl || "").trim();
+    const sha = String(cfg.sha256 || "").trim();
+    if (!/^https:\/\//i.test(rel) || !/^[a-fA-F0-9]{64}$/.test(sha)) return false;
+    try {
+      const host = new URL(rel).hostname.toLowerCase();
+      return LOCAL_ALLOWED_HOSTS.indexOf(host) !== -1;
+    } catch (e) {
+      return false;
+    }
+  }
+
   const GROUPS = [
     { id: "all", label: "Tất cả" },
     { id: "boot", label: "USB Boot & WinPE" },
@@ -301,7 +335,8 @@
     const isChecked = selected.has(app.name);
     const buttons = [
       "<a class='btn' href='" + esc(safeHref(app.releases)) + "' target='_blank' rel='noopener noreferrer'>" +
-        esc(app.releasesLabel || "GitHub Releases") + "</a>"
+        esc(app.releasesLabel || "GitHub Releases") + "</a>",
+      "<button type='button' class='btn-ghost' data-qr='" + esc(safeHref(app.releases)) + "'>QR</button>"
     ];
     if (app.winget) {
       buttons.push("<button type='button' class='btn-ghost' data-copy='" +
@@ -391,8 +426,97 @@
     }
   }
 
+  function renderLocalTools() {
+    const hwMount = $("hw-local-tool-mount");
+    const appsMount = $("apps-local-tool-mount");
+    const cfg = LOCAL_TOOLS.bootcuuhoTNhan;
+    const ok = validateLocalTool(cfg);
+
+    [hwMount, appsMount].forEach((mount) => {
+      if (!mount) return;
+      while (mount.firstChild) mount.removeChild(mount.firstChild);
+      if (!ok) {
+        mount.hidden = true;
+        return;
+      }
+      mount.hidden = false;
+
+      const card = document.createElement("article");
+      card.className = "card local-tool-card";
+
+      const head = document.createElement("div");
+      head.className = "app-head";
+      const title = document.createElement("h3");
+      title.textContent = "HardwareDiagnosticApp (bootcuuhoTNhan)" + (cfg.version ? " " + cfg.version : "");
+      const badge = document.createElement("span");
+      badge.className = "badge wp-no";
+      badge.textContent = "Windows (.NET 8)";
+      head.appendChild(title);
+      head.appendChild(badge);
+
+      const desc = document.createElement("p");
+      desc.className = "sub";
+      desc.textContent = "Bộ công cụ chẩn đoán phần cứng cá nhân (CPU/RAM/ổ đĩa). Đối chiếu SHA256 trước khi chạy.";
+
+      const shaEl = document.createElement("p");
+      shaEl.className = "meta";
+      shaEl.textContent = "SHA256: " + cfg.sha256.toLowerCase();
+
+      const row = document.createElement("div");
+      row.className = "btn-row";
+
+      const dlLink = document.createElement("a");
+      dlLink.className = "btn";
+      dlLink.href = safeHref(cfg.releaseUrl);
+      dlLink.target = "_blank";
+      dlLink.rel = "noopener noreferrer";
+      dlLink.textContent = "Tải bản phát hành";
+
+      const copySha = document.createElement("button");
+      copySha.type = "button";
+      copySha.className = "btn-ghost";
+      copySha.dataset.copy = "Get-FileHash -Algorithm SHA256";
+      copySha.textContent = "Copy lệnh SHA256";
+
+      const qrBtn = document.createElement("button");
+      qrBtn.type = "button";
+      qrBtn.className = "btn-ghost";
+      qrBtn.dataset.qr = safeHref(cfg.releaseUrl);
+      qrBtn.textContent = "QR";
+
+      row.appendChild(dlLink);
+      row.appendChild(copySha);
+      row.appendChild(qrBtn);
+
+      if (cfg.repo && /^https:\/\//i.test(cfg.repo)) {
+        const repoLink = document.createElement("a");
+        repoLink.className = "btn-ghost";
+        repoLink.href = safeHref(cfg.repo);
+        repoLink.target = "_blank";
+        repoLink.rel = "noopener noreferrer";
+        repoLink.textContent = "Repo";
+        row.appendChild(repoLink);
+      }
+
+      card.appendChild(head);
+      card.appendChild(desc);
+      card.appendChild(shaEl);
+      card.appendChild(row);
+      mount.appendChild(card);
+    });
+  }
+
   bindFilter();
   render("all");
+  renderLocalTools();
 
-  window.TNhanApps = { render: render, apps: APPS, buildPs1: buildPs1Script, selected: selected };
+  window.TNhanApps = {
+    render: render,
+    apps: APPS,
+    buildPs1: buildPs1Script,
+    selected: selected,
+    LOCAL_TOOLS: LOCAL_TOOLS,
+    validateLocalTool: validateLocalTool,
+    renderLocalTools: renderLocalTools
+  };
 })();
