@@ -118,6 +118,8 @@ button { cursor: pointer; }
 }
 .pill strong { color: var(--cyan); font-weight: 700; }
 .pill.warn { border-color: color-mix(in srgb, var(--amber) 55%, var(--line)); }
+.pill.pdf-quick { display: inline-flex; align-items: center; gap: 8px; row-gap: 2px; flex-wrap: wrap; max-width: 100%; }
+.pill.pdf-quick .pill-sub { color: var(--muted); font-weight: 500; font-size: 0.78rem; }
 
 .tabbar {
   display: flex;

@@ -154,6 +154,23 @@
       });
     }
 
+    // 6. Liên kết nhanh ngoài site: TNhan PDF Offline (chip ở thanh lối tắt)
+    const pdfLink = $("link-tnhan-pdf");
+    if (pdfLink) {
+      const pdfDesc = "13 công cụ PDF cục bộ, không upload, dùng offline";
+      const pdfKeys = "pdf gộp tách xoay nén watermark đóng dấu che thông tin metadata trộn 2 mặt cắt lề n-up trích xuất so sánh";
+      items.push({
+        kind: "Liên kết",
+        tabId: "",
+        tabName: "Tiện ích ngoài",
+        title: "TNhan PDF Offline",
+        snippet: pdfDesc,
+        searchText: normText("TNhan PDF Offline " + pdfDesc + " " + pdfKeys),
+        url: pdfLink.href,
+        copy: ""
+      });
+    }
+
     return items;
   }
 
@@ -175,6 +192,15 @@
 
   function jumpToItem(item) {
     if (!item) return;
+    if (item.url) {
+      closeModal();
+      const a = document.createElement("a");
+      a.href = item.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.click();
+      return;
+    }
     closeModal();
     if (window.TNhanApp && window.TNhanApp.switchTab) {
       window.TNhanApp.switchTab(item.tabId);
