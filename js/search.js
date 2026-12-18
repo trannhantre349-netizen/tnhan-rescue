@@ -157,8 +157,8 @@
     // 6. Liên kết nhanh ngoài site: TNhan PDF Offline (chip ở thanh lối tắt)
     const pdfLink = $("link-tnhan-pdf");
     if (pdfLink) {
-      const pdfDesc = "13 công cụ PDF cục bộ, không upload, dùng offline";
-      const pdfKeys = "pdf gộp tách xoay nén watermark đóng dấu che thông tin metadata trộn 2 mặt cắt lề n-up trích xuất so sánh";
+      const pdfDesc = "14 công cụ PDF cục bộ, không upload, dùng offline";
+      const pdfKeys = "pdf gộp tách xoay nén watermark đóng dấu che thông tin metadata trộn 2 mặt cắt lề n-up trích xuất so sánh mật khẩu khóa mã hóa đặt mật khẩu gỡ mật khẩu password chia sẻ mở nhanh";
       items.push({
         kind: "Liên kết",
         tabId: "",
