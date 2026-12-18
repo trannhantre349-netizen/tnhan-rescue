@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071018">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://www.googleapis.com https://api.github.com https://tnhan-rescue-stats.trannhantre349.workers.dev; img-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="description" content="TNhan Rescue Hub — sổ tay cứu hộ Windows: Ventoy, bcdboot, Acronis .tib, kiểm tra phần cứng và rclone lên Google Drive. Chạy offline.">
   <title>TNhan Rescue Hub</title>
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
-  <script>
-    try { if (localStorage.getItem("tnhan-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}
-  </script>
+  <script src="js/theme-init.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -27,6 +27,19 @@
       <div class="spacer"></div>
       <div class="actions">
         <span class="pill" id="net-badge">Online</span>
+        <div class="stats-wrap" id="stats-wrap">
+          <button type="button" class="pill stats-pill" id="stats-pill" aria-expanded="false" aria-controls="stats-popover" title="Thống kê truy cập">
+            <span class="stats-dot" aria-hidden="true"></span>
+            <span id="stats-online-num">—</span>
+            <span class="stats-today-inline" id="stats-today-inline">Hôm nay: —</span>
+          </button>
+          <div class="stats-popover" id="stats-popover" role="region" aria-label="Thống kê truy cập" hidden>
+            <div class="stats-pop-row"><span>Đang online</span><strong id="stats-pop-online">—</strong></div>
+            <div class="stats-pop-row"><span>Truy cập hôm nay</span><strong id="stats-pop-today">—</strong></div>
+            <div class="stats-pop-row"><span>Tổng truy cập</span><strong id="stats-pop-total">—</strong></div>
+            <div class="meta stats-pop-day">Ngày (UTC+7): <span id="stats-pop-day">—</span></div>
+          </div>
+        </div>
         <button type="button" class="btn-ghost search-trigger" id="open-search" title="Tìm kiếm nhanh (Ctrl+K)" aria-label="Tìm kiếm nhanh">🔍 <span class="btn-label">Tìm</span> <kbd class="kbd">Ctrl+K</kbd></button>
         <button type="button" class="btn-ghost" id="wake-toggle" aria-pressed="false" hidden>Giữ sáng</button>
         <button type="button" class="icon-btn" id="theme-toggle" aria-pressed="false">Sáng</button>
@@ -41,12 +54,12 @@
       <h2>Cứu boot, bung backup, kéo dữ liệu — một trang, dùng được khi mất mạng.</h2>
       <p class="lede">Quy trình dưới đây bám lệnh chính thức của Microsoft (<code>diskpart</code>, <code>bcdboot</code>, <code>bootrec</code>), Ventoy, Rufus và rclone. Đánh dấu checklist được giữ trên máy. Lần mở sau khi đã vào trang lúc có mạng, service worker phục vụ lại toàn bộ sổ tay.</p>
       <div class="pills">
-        <a class="pill" href="https://github.com/trannhantre349-netizen" target="_blank" rel="noopener">GitHub <strong>TNhan</strong></a>
-        <a class="pill" href="https://github.com/trannhantre349-netizen/Tnhan-hoc-lam-it" target="_blank" rel="noopener">Tnhan-hoc-lam-it</a>
-        <a class="pill" href="https://trannhantre349-netizen.github.io/Tnhan-hoc-lam-it/" target="_blank" rel="noopener">Network City (Pages)</a>
-        <a class="pill" href="https://github.com/trannhantre349-netizen/mynotes-web/tree/main/it-ccna" target="_blank" rel="noopener">it-ccna</a>
-        <a class="pill" href="https://github.com/trannhantre349-netizen/mynotes-web" target="_blank" rel="noopener">mynotes-web</a>
-        <a class="pill" href="https://trannhantre349-netizen.github.io/lay-chua-3d/" target="_blank" rel="noopener">lay-chua-3d</a>
+        <a class="pill" href="https://github.com/trannhantre349-netizen" target="_blank" rel="noopener noreferrer">GitHub <strong>TNhan</strong></a>
+        <a class="pill" href="https://github.com/trannhantre349-netizen/Tnhan-hoc-lam-it" target="_blank" rel="noopener noreferrer">Tnhan-hoc-lam-it</a>
+        <a class="pill" href="https://trannhantre349-netizen.github.io/Tnhan-hoc-lam-it/" target="_blank" rel="noopener noreferrer">Network City (Pages)</a>
+        <a class="pill" href="https://github.com/trannhantre349-netizen/mynotes-web/tree/main/it-ccna" target="_blank" rel="noopener noreferrer">it-ccna</a>
+        <a class="pill" href="https://github.com/trannhantre349-netizen/mynotes-web" target="_blank" rel="noopener noreferrer">mynotes-web</a>
+        <a class="pill" href="https://trannhantre349-netizen.github.io/lay-chua-3d/" target="_blank" rel="noopener noreferrer">lay-chua-3d</a>
       </div>
     </section>
 
@@ -58,7 +71,13 @@
       <button type="button" class="tab" data-tab="drive" aria-selected="false">5 · Drive 5TB</button>
       <button type="button" class="tab" data-tab="apps" aria-selected="false">6 · Kho App (GitHub)</button>
       <button type="button" class="tab" data-tab="net" aria-selected="false">7 · Mạng &amp; Helpdesk</button>
+      <button type="button" class="tab" data-tab="holidays" aria-selected="false">8 · Lịch Lễ</button>
     </nav>
+
+    <section class="holiday-notice" id="holiday-notice" aria-label="Thông báo ngày lễ sắp tới">
+      <div class="hn-items" id="holiday-notice-items"></div>
+      <button type="button" class="btn-ghost hn-toggle" id="holiday-notice-toggle" aria-expanded="true">Thu gọn</button>
+    </section>
 
     <section class="panel active" id="panel-boot">
       <article class="card">
@@ -73,10 +92,10 @@
           <li><input type="checkbox" data-check="boot-usb-5"><span>Boot USB, chọn ISO trong menu Ventoy. Trong WinPE, mở CMD bằng quyền admin.</span></li>
         </ol>
         <div class="refs">
-          <a href="https://github.com/ventoy/Ventoy" target="_blank" rel="noopener">ventoy/Ventoy</a>
-          <a href="https://www.ventoy.net/en/doc_start.html" target="_blank" rel="noopener">Ventoy — cài lên USB</a>
-          <a href="https://github.com/anhdvboot" target="_blank" rel="noopener">anhdvboot (ISO WinPE)</a>
-          <a href="https://www.ventoy.net" target="_blank" rel="noopener">ventoy.net</a>
+          <a href="https://github.com/ventoy/Ventoy" target="_blank" rel="noopener noreferrer">ventoy/Ventoy</a>
+          <a href="https://www.ventoy.net/en/doc_start.html" target="_blank" rel="noopener noreferrer">Ventoy — cài lên USB</a>
+          <a href="https://github.com/anhdvboot" target="_blank" rel="noopener noreferrer">anhdvboot (ISO WinPE)</a>
+          <a href="https://www.ventoy.net" target="_blank" rel="noopener noreferrer">ventoy.net</a>
         </div>
       </article>
 
@@ -88,7 +107,7 @@
           <li><input type="checkbox" data-check="boot-rufus-2"><span>Target system: UEFI (non CSM). File system để Rufus tự chọn (FAT32 hoặc NTFS).</span></li>
           <li><input type="checkbox" data-check="boot-rufus-3"><span>Start và đợi ghi xong. Không rút USB khi thanh tiến trình còn chạy.</span></li>
         </ol>
-        <div class="refs"><a href="https://github.com/pbatard/rufus" target="_blank" rel="noopener">pbatard/rufus</a></div>
+        <div class="refs"><a href="https://github.com/pbatard/rufus" target="_blank" rel="noopener noreferrer">pbatard/rufus</a></div>
       </article>
 
       <article class="card">
@@ -152,7 +171,7 @@ bcdedit /enum firmware</pre>
           <li><input type="checkbox" data-check="boot-uefi-3"><span>Tháo USB, boot từ ổ trong, Windows Boot Manager đứng đầu thứ tự UEFI.</span></li>
         </ol>
         <div class="refs">
-          <a href="https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bcdboot-command-line-options-techref-di?view=windows-11" target="_blank" rel="noopener">Microsoft Learn — BCDBoot</a>
+          <a href="https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bcdboot-command-line-options-techref-di?view=windows-11" target="_blank" rel="noopener noreferrer">Microsoft Learn — BCDBoot</a>
         </div>
       </article>
 
@@ -183,8 +202,8 @@ bootsect /nt60 SYS /mbr</pre>
           Đĩa GPT nhưng firmware đang CSM/Legacy: chọn lại UEFI trong BIOS, đừng trộn <code>/f BIOS</code> lên đĩa GPT.
         </div>
         <div class="refs">
-          <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/bootrec" target="_blank" rel="noopener">Microsoft Learn — bootrec</a>
-          <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/diskpart" target="_blank" rel="noopener">Microsoft Learn — diskpart</a>
+          <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/bootrec" target="_blank" rel="noopener noreferrer">Microsoft Learn — bootrec</a>
+          <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/diskpart" target="_blank" rel="noopener noreferrer">Microsoft Learn — diskpart</a>
         </div>
       </article>
     </section>
@@ -242,7 +261,7 @@ bcdedit /enum all</pre>
     <section class="panel" id="panel-hw">
       <article class="card">
         <h3>bootcuuhoTNhan</h3>
-        <p class="sub">Bộ công cụ cứu hộ trên Windows: .NET 8 WPF, cảm biến qua LibreHardwareMonitor, test RAM bằng MemTest64. Đã kiểm tra GitHub <code>trannhantre349-netizen</code> ngày 16/12/2026: repo <code>bootcuuhoTNhan</code> và <code>it-ccna</code> độc lập chưa public. Bản <code>it-ccna</code> đang nằm trong <code>mynotes-web</code> (game Network City: IT Support RPG) và bản đầy đủ hơn là <a href="https://trannhantre349-netizen.github.io/Tnhan-hoc-lam-it/" target="_blank" rel="noopener">Tnhan-hoc-lam-it</a>.</p>
+        <p class="sub">Bộ công cụ cứu hộ trên Windows: .NET 8 WPF, cảm biến qua LibreHardwareMonitor, test RAM bằng MemTest64. Đã kiểm tra GitHub <code>trannhantre349-netizen</code> ngày 16/12/2026: repo <code>bootcuuhoTNhan</code> và <code>it-ccna</code> độc lập chưa public. Bản <code>it-ccna</code> đang nằm trong <code>mynotes-web</code> (game Network City: IT Support RPG) và bản đầy đủ hơn là <a href="https://trannhantre349-netizen.github.io/Tnhan-hoc-lam-it/" target="_blank" rel="noopener noreferrer">Tnhan-hoc-lam-it</a>.</p>
         <div class="grid-3">
           <div class="tool card" style="margin:0">
             <span class="tag">App</span>
@@ -250,22 +269,22 @@ bcdedit /enum all</pre>
             <p class="sub">Khi phát hành, đặt bản zip vào thư mục Tools Cứu Hộ trên Drive. Nút tải trực tiếp sẽ hiện ở tab Drive sau khi có API key.</p>
             <div class="btn-row">
               <a class="btn" href="#drive">Mở kho Drive</a>
-              <a class="btn-ghost" href="https://github.com/trannhantre349-netizen/bootcuuhoTNhan" target="_blank" rel="noopener">Repo dự kiến</a>
+              <a class="btn-ghost" href="https://github.com/trannhantre349-netizen/bootcuuhoTNhan" target="_blank" rel="noopener noreferrer">Repo dự kiến</a>
             </div>
           </div>
           <div class="tool card" style="margin:0">
             <span class="tag">Nhiệt</span>
             <h3>LibreHardwareMonitor</h3>
             <p class="sub">CPU, GPU, lưu trữ, quạt. Cần quyền Administrator. Nguồn chính thức là GitHub, không dùng trang tên miền lạ cùng tên.</p>
-            <a class="btn" href="https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases" target="_blank" rel="noopener">Tải bản phát hành</a>
+            <a class="btn" href="https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases" target="_blank" rel="noopener noreferrer">Tải bản phát hành</a>
           </div>
           <div class="tool card" style="margin:0">
             <span class="tag">RAM</span>
             <h3>MemTest64 / Memtest86+</h3>
             <p class="sub">MemTest64 chạy trong Windows. Memtest86+ boot từ Ventoy, test được gần hết RAM.</p>
             <div class="btn-row">
-              <a class="btn" href="https://www.techpowerup.com/memtest64/" target="_blank" rel="noopener">MemTest64</a>
-              <a class="btn-ghost" href="https://github.com/memtest86plus/memtest86plus" target="_blank" rel="noopener">Memtest86+</a>
+              <a class="btn" href="https://www.techpowerup.com/memtest64/" target="_blank" rel="noopener noreferrer">MemTest64</a>
+              <a class="btn-ghost" href="https://github.com/memtest86plus/memtest86plus" target="_blank" rel="noopener noreferrer">Memtest86+</a>
             </div>
           </div>
         </div>
@@ -307,9 +326,9 @@ chkdsk C: /f</pre>
           <p class="note"><code>/f</code> sửa lỗi và có thể chạy lúc khởi động lại. Chỉ dùng sau khi dữ liệu quan trọng đã nằm ở chỗ khác.</p>
         </div>
         <div class="refs">
-          <a href="https://github.com/hiyohiyo/CrystalDiskInfo" target="_blank" rel="noopener">CrystalDiskInfo</a>
-          <a href="https://hdd.by/victoria/" target="_blank" rel="noopener">Victoria HDD/SSD</a>
-          <a href="https://github.com/LibreHardwareMonitor/LibreHardwareMonitor" target="_blank" rel="noopener">LibreHardwareMonitor</a>
+          <a href="https://github.com/hiyohiyo/CrystalDiskInfo" target="_blank" rel="noopener noreferrer">CrystalDiskInfo</a>
+          <a href="https://hdd.by/victoria/" target="_blank" rel="noopener noreferrer">Victoria HDD/SSD</a>
+          <a href="https://github.com/LibreHardwareMonitor/LibreHardwareMonitor" target="_blank" rel="noopener noreferrer">LibreHardwareMonitor</a>
         </div>
       </article>
     </section>
@@ -324,8 +343,8 @@ chkdsk C: /f</pre>
           <button type="button" class="btn-ghost" data-preset="down">Kéo về máy</button>
           <button type="button" class="btn-ghost" data-preset="md5">Tính MD5 trên Drive</button>
           <button type="button" class="btn-ghost" data-preset="lsf">Liệt kê thư mục (lsf)</button>
-          <a class="btn-ghost" href="https://github.com/rclone/rclone" target="_blank" rel="noopener">rclone/rclone</a>
-          <a class="btn-ghost" href="https://rclone.org/drive/" target="_blank" rel="noopener">Tài liệu Drive</a>
+          <a class="btn-ghost" href="https://github.com/rclone/rclone" target="_blank" rel="noopener noreferrer">rclone/rclone</a>
+          <a class="btn-ghost" href="https://rclone.org/drive/" target="_blank" rel="noopener noreferrer">Tài liệu Drive</a>
         </div>
         <form class="builder" id="rc-form">
           <div class="grid-2">
@@ -372,6 +391,7 @@ chkdsk C: /f</pre>
           </div>
         </form>
         <div class="callout" id="rc-sync-warn" hidden><strong>Cảnh báo khi dùng sync</strong> <code>rclone sync</code> có thể <b>xóa file thừa ở đích</b> nếu nguồn không còn file đó. Nên tick <code>--dry-run</code> chạy thử trước khi chạy thật.</div>
+        <div class="callout" id="rc-shell-warn" hidden><strong>Cảnh báo ký tự shell (CMD)</strong> Đường dẫn đang chứa ký tự đặc biệt (<code>&amp; | ; &lt; &gt; ^ ` $</code>). Hãy kiểm tra kỹ trước khi dán vào CMD hoặc chuyển sang đầu ra <b>PowerShell</b>.</div>
         <div class="cmd">
           <header><div><span class="shell" id="rc-shell-badge">powershell</span> <b>Lệnh sinh ra</b></div>
             <button type="button" class="copy" id="rc-copy">Copy lệnh</button>
@@ -583,6 +603,66 @@ net start spooler</pre>
         <div id="log-list" class="log-list"></div>
       </article>
     </section>
+
+    <section class="panel" id="panel-holidays">
+      <article class="card">
+        <h3>Lịch Ngày Lễ Việt Nam &amp; Lịch Công Giáo (VN)</h3>
+        <p class="sub">Tính toán hoàn toàn offline theo Âm lịch Việt Nam (<code>UTC+7</code>, 1900–2100) và thuật toán Phục Sinh Gregorian. Nghỉ lễ chính thức tham chiếu BLLĐ 2019 (lịch nghỉ bù hằng năm theo thông báo cơ quan nhà nước); lịch Công giáo tham khảo Lịch Phụng vụ phổ biến của HĐGMVN (có thể điều chỉnh theo từng giáo phận/giáo xứ).</p>
+        <div class="filter-bar" role="group" aria-label="Lọc loại ngày lễ">
+          <button type="button" class="chip" data-hl-filter="all" aria-pressed="true">Tất cả</button>
+          <button type="button" class="chip" data-hl-filter="vn" aria-pressed="false">Lễ Việt Nam</button>
+          <button type="button" class="chip" data-hl-filter="official" aria-pressed="false">Nghỉ lễ chính thức</button>
+          <button type="button" class="chip" data-hl-filter="catholic" aria-pressed="false">Công giáo (VN)</button>
+          <button type="button" class="chip" data-hl-filter="obligation" aria-pressed="false">Lễ trọng buộc</button>
+          <button type="button" class="chip" data-hl-filter="custom" aria-pressed="false">Cá nhân</button>
+        </div>
+        <div class="holiday-controls">
+          <div class="btn-row">
+            <button type="button" class="btn-ghost" id="holiday-prev" aria-label="Trước">&lt;</button>
+            <strong class="holiday-year-label" id="holiday-year-label">Năm 2026</strong>
+            <button type="button" class="btn-ghost" id="holiday-next" aria-label="Sau">&gt;</button>
+            <button type="button" class="btn" id="holiday-today">Hôm nay</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="chip" data-hl-view="list" aria-pressed="true">Bảng thông báo / Danh sách</button>
+            <button type="button" class="chip" data-hl-view="month" aria-pressed="false">Lịch tháng (T2–CN)</button>
+          </div>
+        </div>
+        <div id="holiday-mount" style="margin-top:12px"></div>
+      </article>
+
+      <article class="card">
+        <h3>Ngày kỷ niệm / lễ riêng (chỉ lưu trên trình duyệt này)</h3>
+        <p class="sub">Thêm ngày giỗ, sinh nhật, lễ bổn mạng hoặc lịch riêng theo Dương lịch hay Âm lịch. Dữ liệu chỉ nằm trong <code>localStorage</code> máy bạn.</p>
+        <form class="builder" id="custom-holiday-form">
+          <div class="grid-2">
+            <label class="field">Tên ngày kỷ niệm / lễ riêng
+              <input id="ch-name" type="text" maxlength="80" placeholder="VD: Bổn mạng / Ngày kỷ niệm" autocomplete="off">
+            </label>
+            <label class="field">Loại lịch
+              <select id="ch-cal">
+                <option value="solar">Dương lịch</option>
+                <option value="lunar">Âm lịch (UTC+7)</option>
+              </select>
+            </label>
+            <label class="field">Ngày (1–31)
+              <input id="ch-day" type="number" min="1" max="31" placeholder="15">
+            </label>
+            <label class="field">Tháng (1–12)
+              <input id="ch-month" type="number" min="1" max="12" placeholder="8">
+            </label>
+          </div>
+          <label class="field">Ghi chú (tùy chọn)
+            <input id="ch-note" type="text" maxlength="160" placeholder="VD: Nhắc trước 1 ngày" autocomplete="off">
+          </label>
+          <div class="btn-row">
+            <button type="submit" class="btn" id="ch-submit">Thêm ngày lễ riêng</button>
+            <button type="button" class="btn-ghost" id="ch-cancel" hidden>Hủy sửa</button>
+          </div>
+        </form>
+        <div id="custom-holiday-list" class="log-list"></div>
+      </article>
+    </section>
   </main>
 
   <footer class="site">
@@ -654,6 +734,8 @@ net start spooler</pre>
   <script src="js/rescue-apps.js"></script>
   <script src="js/app.js"></script>
   <script src="js/network-tools.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/vn-holidays.js"></script>
   <script src="js/search.js"></script>
 </body>
 </html>

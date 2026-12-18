@@ -80,8 +80,24 @@
     $("theme-toggle").textContent = theme === "light" ? "Tối" : "Sáng";
   }
 
+  const FOLDER_ID_RE = /^[a-zA-Z0-9_-]{10,}$/;
+  const REMOTE_NAME_RE = /^[a-zA-Z0-9_-]{1,40}$/;
+  const SHELL_META_RE = /[&|;<>^`$\r\n]/;
+
+  function stripNewlines(s) {
+    return String(s == null ? "" : s).replace(/[\r\n]+/g, " ");
+  }
+
   function quote(path) {
-    return "\"" + String(path || "").replace(/"/g, "") + "\"";
+    return "\"" + stripNewlines(path).replace(/"/g, "") + "\"";
+  }
+
+  function psSingleQuote(path) {
+    return "'" + stripNewlines(path).replace(/'/g, "''") + "'";
+  }
+
+  function quoteForShell(path, shell) {
+    return shell === "cmd" ? quote(path) : psSingleQuote(path);
   }
 
   function needsUtf8Cmd(text) {
@@ -123,6 +139,11 @@
     const shellBadge = $("rc-shell-badge");
     if (shellBadge) shellBadge.textContent = shell === "cmd" ? "cmd" : "powershell";
 
+    const shellWarn = $("rc-shell-warn");
+    if (shellWarn) {
+      shellWarn.hidden = !(shell === "cmd" && (SHELL_META_RE.test(src) || SHELL_META_RE.test(dest)));
+    }
+
     const bwCustom = ($("rc-bw") && $("rc-bw").value || "").trim();
     const bwPreset = $("rc-bw-preset") && $("rc-bw-preset").checked;
     const bw = bwCustom || (bwPreset ? "8.5M" : "");
@@ -153,18 +174,18 @@
     let cmd = "";
     let checkPaths = src + " " + dest;
     if (op === "copy") {
-      cmd = "rclone copy " + quote(src) + " " + quote(dest) + flagStr;
+      cmd = "rclone copy " + quoteForShell(src, shell) + " " + quoteForShell(dest, shell) + flagStr;
     } else if (op === "copy-down") {
-      cmd = "rclone copy " + quote(dest) + " " + quote(src) + flagStr;
+      cmd = "rclone copy " + quoteForShell(dest, shell) + " " + quoteForShell(src, shell) + flagStr;
     } else if (op === "sync") {
-      cmd = "rclone sync " + quote(src) + " " + quote(dest) + flagStr;
+      cmd = "rclone sync " + quoteForShell(src, shell) + " " + quoteForShell(dest, shell) + flagStr;
     } else if (op === "check") {
-      cmd = "rclone check " + quote(src) + " " + quote(dest) + flagStr;
+      cmd = "rclone check " + quoteForShell(src, shell) + " " + quoteForShell(dest, shell) + flagStr;
     } else if (op === "md5sum") {
-      cmd = "rclone md5sum " + quote(dest) + flagStr;
+      cmd = "rclone md5sum " + quoteForShell(dest, shell) + flagStr;
       checkPaths = dest;
     } else if (op === "lsf") {
-      cmd = "rclone lsf " + quote(dest) + flagStr;
+      cmd = "rclone lsf " + quoteForShell(dest, shell) + flagStr;
       checkPaths = dest;
     }
 
@@ -174,7 +195,7 @@
 
     const verify = isTransfer
       ? "\n\n" + (shell === "cmd" ? "REM Kiem tra lai checksum sau khi chuyen:\n" : "# Kiem tra lai checksum sau khi chuyen:\n") +
-        "rclone check " + quote(op === "copy-down" ? dest : src) + " " + quote(op === "copy-down" ? src : dest) + " --checksum --one-way"
+        "rclone check " + quoteForShell(op === "copy-down" ? dest : src, shell) + " " + quoteForShell(op === "copy-down" ? src : dest, shell) + " --checksum --one-way"
       : "";
     $("rc-out").textContent = cmd + verify;
     return cmd + verify;
@@ -244,43 +265,69 @@
       : "Đã xuất JSON cấu hình (không kèm API key)");
   }
 
+  function parseSafeJson(rawText) {
+    const forbidden = new Set(["__proto__", "constructor", "prototype"]);
+    return JSON.parse(String(rawText || "{}"), (k, v) => {
+      if (forbidden.has(k)) return undefined;
+      return v;
+    });
+  }
+
+  function importConfigData(data) {
+    if (!data || Object.prototype.toString.call(data) !== "[object Object]") {
+      throw new Error("JSON không hợp lệ");
+    }
+    if (Object.prototype.hasOwnProperty.call(data, "__proto__") ||
+        Object.prototype.hasOwnProperty.call(data, "constructor") ||
+        Object.prototype.hasOwnProperty.call(data, "prototype")) {
+      throw new Error("JSON chứa khóa không an toàn");
+    }
+    const parts = [];
+    if (typeof data.remoteName === "string" && data.remoteName.trim()) {
+      const r = data.remoteName.trim().replace(/:$/, "");
+      if (!REMOTE_NAME_RE.test(r)) {
+        throw new Error("remoteName chỉ được chứa [a-zA-Z0-9_-] (tối đa 40 ký tự)");
+      }
+      localStorage.setItem("tnhan-rclone-remote", r);
+      if ($("set-remote")) $("set-remote").value = r;
+      if ($("rc-remote")) $("rc-remote").value = r;
+      buildRclone();
+      parts.push("remote");
+    }
+    if (Array.isArray(data.folders)) {
+      const clean = data.folders
+        .slice(0, 30)
+        .filter((f) => f && typeof f === "object" && typeof f.id === "string" && FOLDER_ID_RE.test(f.id.trim()) && !f.id.trim().startsWith("AIza"))
+        .map((f) => ({
+          name: String(f.name || "Folder thêm").trim().slice(0, 60) || "Folder thêm",
+          id: f.id.trim(),
+          kind: f.kind === "tib" || f.kind === "tools" ? f.kind : "extra",
+          rclonePath: typeof f.rclonePath === "string" ? f.rclonePath.trim().slice(0, 160) : undefined
+        }));
+      localStorage.setItem("tnhan-gdrive-folders", JSON.stringify(clean));
+      if ($("set-folders")) $("set-folders").value = clean.map((f) => f.name + "|" + f.id).join("\n");
+      parts.push(clean.length + " folder");
+    }
+    if (typeof data.apiKey === "string" && data.apiKey.trim()) {
+      localStorage.setItem("tnhan-gdrive-api-key", data.apiKey.trim().slice(0, 128));
+      if ($("set-key")) {
+        $("set-key").value = "";
+        $("set-key").placeholder = "Đã nhập API key từ file JSON";
+      }
+      parts.push("API key");
+    }
+    return parts;
+  }
+
   function importConfigFile(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const data = JSON.parse(String(reader.result || "{}"));
-        if (!data || typeof data !== "object") throw new Error("JSON không hợp lệ");
-        const parts = [];
-        if (typeof data.remoteName === "string" && data.remoteName.trim()) {
-          const r = data.remoteName.trim().replace(/:$/, "");
-          localStorage.setItem("tnhan-rclone-remote", r);
-          $("set-remote").value = r;
-          $("rc-remote").value = r;
-          buildRclone();
-          parts.push("remote");
-        }
-        if (Array.isArray(data.folders)) {
-          const clean = data.folders
-            .filter((f) => f && typeof f.id === "string" && f.id.trim() && !f.id.trim().startsWith("AIza"))
-            .map((f) => ({
-              name: String(f.name || "Folder thêm").trim(),
-              id: f.id.trim(),
-              kind: f.kind || "extra",
-              rclonePath: typeof f.rclonePath === "string" ? f.rclonePath.trim() : undefined
-            }));
-          localStorage.setItem("tnhan-gdrive-folders", JSON.stringify(clean));
-          $("set-folders").value = clean.map((f) => f.name + "|" + f.id).join("\n");
-          parts.push(clean.length + " folder");
-        }
-        if (typeof data.apiKey === "string" && data.apiKey.trim()) {
-          localStorage.setItem("tnhan-gdrive-api-key", data.apiKey.trim());
-          $("set-key").value = "";
-          $("set-key").placeholder = "Đã nhập API key từ file JSON";
-          parts.push("API key");
-        }
+        const data = parseSafeJson(reader.result);
+        const parts = importConfigData(data);
         toast(parts.length ? ("Đã nhập cấu hình: " + parts.join(", ")) : "File JSON không có trường cấu hình phù hợp");
-        window.TNhanDrive.refresh();
+        if (window.TNhanDrive && window.TNhanDrive.refresh) window.TNhanDrive.refresh();
       } catch (err) {
         toast("Lỗi nhập JSON: " + err.message);
       }
@@ -291,19 +338,21 @@
   function saveSettings(ev) {
     ev.preventDefault();
     const key = $("set-key").value.trim();
-    if (key) localStorage.setItem("tnhan-gdrive-api-key", key);
-    const remote = $("set-remote").value.trim();
-    if (remote) localStorage.setItem("tnhan-rclone-remote", remote);
-    const lines = $("set-folders").value.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    if (key) localStorage.setItem("tnhan-gdrive-api-key", key.slice(0, 128));
+    const remote = $("set-remote").value.trim().replace(/:$/, "");
+    if (remote && REMOTE_NAME_RE.test(remote)) {
+      localStorage.setItem("tnhan-rclone-remote", remote);
+    }
+    const lines = $("set-folders").value.split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 30);
     const folders = lines.map((line) => {
       const parts = line.split("|");
       const id = (parts.length > 1 ? parts[1] : parts[0]).trim();
-      const name = (parts.length > 1 ? parts[0] : "Folder thêm").trim();
+      const name = (parts.length > 1 ? parts[0] : "Folder thêm").trim().slice(0, 60) || "Folder thêm";
       return { name: name, id: id, kind: "extra" };
-    }).filter((f) => f.id && !f.id.startsWith("AIza"));
+    }).filter((f) => FOLDER_ID_RE.test(f.id) && !f.id.startsWith("AIza"));
     localStorage.setItem("tnhan-gdrive-folders", JSON.stringify(folders));
     $("settings").hidden = true;
-    $("rc-remote").value = remote || "drive5tb";
+    $("rc-remote").value = (remote && REMOTE_NAME_RE.test(remote)) ? remote : "drive5tb";
     toast("Đã lưu cài đặt trên máy này");
     window.TNhanDrive.refresh();
   }
@@ -522,7 +571,14 @@
     if (document.getElementById("panel-" + id)) switchTab(id);
   });
 
-  window.TNhanApp = { copyText: copyText, toast: toast, switchTab: switchTab, buildRclone: buildRclone };
+  window.TNhanApp = {
+    copyText: copyText,
+    toast: toast,
+    switchTab: switchTab,
+    buildRclone: buildRclone,
+    parseSafeJson: parseSafeJson,
+    importConfigData: importConfigData
+  };
 
   applyTheme(localStorage.getItem("tnhan-theme") || "dark");
   bindChecks();

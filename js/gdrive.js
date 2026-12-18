@@ -23,14 +23,14 @@
     try {
       const raw = localStorage.getItem("tnhan-gdrive-folders");
       const list = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? list.filter((f) => f && f.id) : [];
+      return Array.isArray(list) ? list.filter((f) => f && isValidFolderId(f.id)) : [];
     } catch (e) {
       return [];
     }
   }
 
   function allFolders() {
-    const base = (window.GDRIVE_CONFIG.folders || []).filter((f) => f && f.id);
+    const base = (window.GDRIVE_CONFIG.folders || []).filter((f) => f && isValidFolderId(f.id));
     const extras = extraFolders();
     const seen = new Set();
     const out = [];
@@ -68,6 +68,25 @@
     return i >= 0 ? String(name).slice(i).toLowerCase() : "";
   }
 
+  const FOLDER_ID_RE = /^[a-zA-Z0-9_-]{10,}$/;
+  const SHELL_META_RE = /[&|;<>^`$\r\n]/;
+
+  function isValidFolderId(id) {
+    return FOLDER_ID_RE.test(String(id || "").trim());
+  }
+
+  function safeHref(url) {
+    const s = String(url || "").trim();
+    return /^https?:\/\//i.test(s) ? s : "#";
+  }
+
+  function stripNewlines(s) {
+    return String(s == null ? "" : s).replace(/[\r\n]+/g, " ");
+  }
+
+  function psSingleQuote(s) {
+    return "'" + stripNewlines(s).replace(/'/g, "''") + "'";
+  }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -83,15 +102,16 @@
   }
 
   function safeQuoteArg(s) {
-    return String(s || "").replace(/"/g, '\\"');
+    return stripNewlines(s).replace(/"/g, '\\"');
   }
 
   function downloadUrl(id) {
-    return "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id);
+    return "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(String(id || "").trim());
   }
 
   function folderUrl(id) {
-    return "https://drive.google.com/drive/folders/" + encodeURIComponent(id);
+    if (!isValidFolderId(id)) return "#";
+    return "https://drive.google.com/drive/folders/" + encodeURIComponent(String(id).trim());
   }
 
   function currentRclonePath(entry) {
@@ -102,11 +122,11 @@
 
   function buildRcloneCommand(remote, rcloneDir, fileName) {
     const remotePath = rcloneDir ? (rcloneDir + "/" + fileName) : fileName;
-    return "rclone copy \"" + safeQuoteArg(remote + ":" + remotePath) + "\" . --progress --drive-acknowledge-abuse -P";
+    return "rclone copy " + psSingleQuote(remote + ":" + remotePath) + " . --progress --drive-acknowledge-abuse -P";
   }
 
   function buildMd5Command(fileName) {
-    return "Get-FileHash \"" + safeQuoteArg(fileName) + "\" -Algorithm MD5";
+    return "Get-FileHash " + psSingleQuote(fileName) + " -Algorithm MD5";
   }
 
   function renderQuickLinks() {
@@ -119,7 +139,7 @@
     }
     mount.innerHTML = folders.map((f) => {
       const cls = f.kind === "tib" ? "btn-amber" : "btn-ghost";
-      return "<a class='" + cls + "' href='" + esc(folderUrl(f.id)) + "' target='_blank' rel='noopener'>Mở " + esc(f.name) + "</a>";
+      return "<a class='" + cls + "' href='" + esc(safeHref(folderUrl(f.id))) + "' target='_blank' rel='noopener noreferrer'>Mở " + esc(f.name) + "</a>";
     }).join("");
   }
 
@@ -133,8 +153,11 @@
     const files = [];
     let pageToken = startToken || "";
     const pageSize = window.GDRIVE_CONFIG.pageSize || 100;
+    if (!isValidFolderId(folderId)) {
+      throw new Error(folderName + ": Folder ID không hợp lệ.");
+    }
     for (let page = 0; page < MAX_PAGES_PER_BATCH; page += 1) {
-      const q = "'" + String(folderId).replace(/'/g, "\\'") + "' in parents and trashed = false";
+      const q = "'" + String(folderId).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "' in parents and trashed = false";
       const params = new URLSearchParams({
         q: q,
         fields: "nextPageToken,files(id,name,mimeType,size,modifiedTime,md5Checksum)",
@@ -229,8 +252,8 @@
       const files = allItems.filter((f) => wantedFile(f, showAll) && matchesSearch(f.name, queryNorm));
       shownItems += subfolders.length + files.length;
 
-      const open = cur.id
-        ? "<a class='btn-ghost' href='" + esc(folderUrl(cur.id)) + "' target='_blank' rel='noopener'>Mở thư mục</a>"
+      const open = isValidFolderId(cur.id)
+        ? "<a class='btn-ghost' href='" + esc(safeHref(folderUrl(cur.id))) + "' target='_blank' rel='noopener noreferrer'>Mở thư mục</a>"
         : "<span class='badge'>Chưa có Folder ID</span>";
 
       const breadcrumb = entry.path.length > 1
@@ -260,7 +283,7 @@
             "<div class='meta'>folder</div>" +
             "<div class='btn-row'>" +
               "<button type='button' class='btn' data-open-sub-root='" + idx + "' data-open-sub-id='" + esc(sf.id) + "' data-open-sub-name='" + esc(sf.name) + "'>Mở thư mục con</button>" +
-              "<a class='btn-ghost' href='" + esc(folderUrl(sf.id)) + "' target='_blank' rel='noopener'>Drive</a>" +
+              "<a class='btn-ghost' href='" + esc(safeHref(folderUrl(sf.id))) + "' target='_blank' rel='noopener noreferrer'>Drive</a>" +
             "</div></article>";
         }).join("");
 
@@ -275,17 +298,19 @@
           const md5Cmd = file.md5Checksum ? buildMd5Command(file.name) : "";
           const md5PanelId = "md5-box-" + idx + "-" + fIdx;
 
+          const hasRiskyName = SHELL_META_RE.test(file.name || "") || SHELL_META_RE.test(rcloneDir || "");
           const links = sample
             ? "<span class='badge'>MẪU</span>"
             : "<div class='btn-row'>" +
-                "<a class='btn' href='" + esc(href) + "' target='_blank' rel='noopener'>Tải trực tiếp</a>" +
+                "<a class='btn' href='" + esc(safeHref(href)) + "' target='_blank' rel='noopener noreferrer'>Tải trực tiếp</a>" +
                 "<button type='button' class='btn-ghost' data-copy='" + esc(curl) + "'>curl</button>" +
                 "<button type='button' class='btn-ghost' data-copy='" + esc(wget) + "'>wget</button>" +
                 "<button type='button' class='btn-ghost' data-copy='" + esc(rclone) + "'>rclone</button>" +
                 (file.md5Checksum
                   ? "<button type='button' class='btn-ghost' data-md5-toggle='" + esc(md5PanelId) + "' data-copy='" + esc(md5Cmd) + "'>Check MD5</button>"
                   : "") +
-              "</div>";
+              "</div>" +
+              (hasRiskyName ? "<div class='meta' style='margin-top:4px'><span class='badge'>Cảnh báo: tên chứa ký tự shell nhạy cảm — kiểm tra kỹ lệnh trước khi chạy</span></div>" : "");
 
           const md5Box = (!sample && file.md5Checksum)
             ? "<div class='md5-panel' id='" + esc(md5PanelId) + "' hidden>" +

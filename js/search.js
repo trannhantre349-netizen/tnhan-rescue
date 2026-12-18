@@ -122,6 +122,22 @@
       });
     }
 
+    // 4. Lịch Lễ VN & Công giáo (Tab 8)
+    if (window.TNhanHolidays && typeof window.TNhanHolidays.getSearchableHolidays === "function") {
+      window.TNhanHolidays.getSearchableHolidays().forEach((h) => {
+        items.push({
+          kind: "Lịch lễ",
+          tabId: "holidays",
+          tabName: labels.holidays || "8 · Lịch Lễ",
+          title: h.name,
+          snippet: h.dateText + " · " + h.badge,
+          searchText: normText(h.name + " " + h.dateText + " " + h.badge + " " + (h.note || "") + " noel"),
+          holidayKey: h.key,
+          copy: ""
+        });
+      });
+    }
+
     return items;
   }
 
@@ -160,6 +176,13 @@
         if (window.TNhanDrive && window.TNhanDrive.render) window.TNhanDrive.render();
       }
       highlightEl($("drive-list"));
+      return;
+    }
+    if (item.tabId === "holidays" && item.holidayKey) {
+      if (window.TNhanHolidays && window.TNhanHolidays.focusDate) {
+        window.TNhanHolidays.focusDate(item.holidayKey);
+      }
+      highlightEl($("holiday-mount"));
       return;
     }
     if (item.targetEl) {

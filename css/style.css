@@ -558,23 +558,163 @@ footer.site ul { margin: 8px 0 0; padding-left: 18px; }
 }
 .search-hit { animation: hitPulse 1.6s ease-out; border-color: var(--amber) !important; }
 
+/* Thống kê truy cập Cloudflare Workers + D1 */
+.stats-wrap { position: relative; }
+.stats-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  min-height: 34px;
+}
+.stats-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25);
+  flex: 0 0 auto;
+}
+.stats-today-inline { color: var(--muted); font-size: 0.78rem; }
+.stats-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 240px;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow);
+  z-index: 35;
+  display: grid;
+  gap: 6px;
+}
+.stats-popover[hidden] { display: none; }
+.stats-pop-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.86rem;
+}
+.stats-pop-row strong { color: var(--cyan); font-family: var(--mono); }
+.stats-pop-day { font-size: 0.76rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px; }
+
+/* Thanh thông báo lễ gọn dưới Tabbar */
+.holiday-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-elev);
+}
+.hn-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.hn-today { font-size: 0.82rem; font-weight: 700; color: var(--cyan); }
+.hn-chip {
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  text-align: left;
+}
+.hn-chip:hover { border-color: var(--cyan); }
+.hn-chip.is-today { border-color: var(--ok); background: rgba(52, 211, 153, 0.14); }
+.hn-chip.is-official { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+.hn-toggle { min-height: 32px; font-size: 0.8rem; padding: 0 10px; flex: 0 0 auto; }
+
+/* Tab 8 — Lịch Lễ VN & Công giáo */
+.holiday-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.holiday-year-label { min-width: 118px; text-align: center; font-size: 0.96rem; }
+.hl-row.is-today { background: rgba(52, 211, 153, 0.1); }
+.hl-row.is-past { opacity: 0.65; }
+.hl-badge-red { background: rgba(251, 113, 133, 0.16); color: var(--danger); }
+.hl-badge-amber { background: var(--amber-dim); color: var(--amber); }
+.hl-badge-cyan { background: var(--cyan-dim); color: var(--cyan); }
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.cal-cell {
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  border-radius: 10px;
+  min-height: 62px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+}
+.cal-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+.cal-cell.is-today { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); }
+.cal-cell.is-selected { border-color: var(--cyan); background: var(--cyan-dim); }
+.cal-solar { font-weight: 700; font-size: 0.9rem; }
+.cal-lunar { font-size: 0.72rem; color: var(--muted); }
+.cal-dots { display: flex; gap: 3px; flex-wrap: wrap; }
+.cal-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.dot-red { background: var(--danger); }
+.dot-amber { background: var(--amber); }
+.dot-cyan { background: var(--cyan); }
+.cal-detail {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  font-size: 0.88rem;
+}
+.cal-detail ul { margin: 6px 0 0; padding-left: 18px; }
+
 @media (max-width: 860px) {
   .grid-2, .grid-3, .apps-grid, .subnet-grid { grid-template-columns: 1fr; }
   .file { grid-template-columns: 1fr; }
   .brand p { display: none; }
   .tabbar { top: 60px; }
-  .kbd { display: none; }
+  .kbd, .stats-today-inline { display: none; }
 }
 @media (max-width: 520px) {
   .wrap { width: min(1120px, calc(100% - 16px)); }
   .actions .btn-label { display: none; }
   .tab { padding: 0 11px; font-size: 0.86rem; min-height: 38px; }
+  .cal-cell { min-height: 52px; padding: 4px; }
 }
 
 /* In sổ tay / Xuất PDF sạch */
 @media print {
   body { background: #ffffff !important; color: #000000 !important; }
-  .topbar, .tabbar, .hero .pills, .modal, .toast, .btn, .btn-ghost, .btn-amber, .copy, .filter-bar, .apps-script-bar, .drive-toolbar, .breadcrumb, footer.site {
+  .topbar, .tabbar, .hero .pills, .modal, .toast, .btn, .btn-ghost, .btn-amber, .copy, .filter-bar, .apps-script-bar, .drive-toolbar, .breadcrumb, .stats-wrap, .stats-popover, .holiday-notice, .holiday-controls, footer.site {
     display: none !important;
   }
   .panel { display: none !important; }

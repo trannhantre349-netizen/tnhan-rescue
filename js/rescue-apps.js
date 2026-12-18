@@ -160,8 +160,13 @@
     return "";
   }
 
+  function safeHref(url) {
+    const s = String(url || "").trim();
+    return /^https?:\/\//i.test(s) ? s : "#";
+  }
+
   function psSingleQuote(s) {
-    return "'" + String(s == null ? "" : s).replace(/'/g, "''") + "'";
+    return "'" + String(s == null ? "" : s).replace(/[\r\n]+/g, " ").replace(/'/g, "''") + "'";
   }
 
   function buildPs1Script(appList) {
@@ -173,9 +178,38 @@
       "#        Neu gap loi 403 rate limit, doi ~1 gio hoac tai tay theo link Releases.",
       "",
       "$ErrorActionPreference = 'Stop'",
+      "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12",
       "$OutDir = 'D:\\Rescue-Tools'",
       "New-Item -ItemType Directory -Force -Path $OutDir | Out-Null",
       "Write-Host ('Thu muc dich: ' + $OutDir) -ForegroundColor Cyan",
+      "",
+      "$AllowedHosts = @('github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com', 'codeload.github.com', 'download.sysinternals.com')",
+      "function Assert-SafeUrl([string]$Url) {",
+      "  $u = [Uri]$Url",
+      "  if ($u.Scheme -ne 'https' -or ($AllowedHosts -notcontains $u.Host.ToLowerInvariant())) {",
+      "    throw ('URL khong nam trong allowlist an toan: ' + $Url)",
+      "  }",
+      "}",
+      "function Get-SafeFileName([string]$RawName) {",
+      "  $clean = [System.IO.Path]::GetFileName($RawName)",
+      "  if ([string]::IsNullOrWhiteSpace($clean) -or $clean.Contains('..')) {",
+      "    throw ('Ten file khong hop le: ' + $RawName)",
+      "  }",
+      "  return $clean",
+      "}",
+      "function Verify-DownloadedHash([string]$FilePath, [string]$Digest) {",
+      "  $actual = (Get-FileHash -Path $FilePath -Algorithm SHA256).Hash.ToLowerInvariant()",
+      "  if ($Digest -and $Digest -match '^sha256:([a-fA-F0-9]{64})$') {",
+      "    $expected = $Matches[1].ToLowerInvariant()",
+      "    if ($actual -ne $expected) {",
+      "      Move-Item -Force -Path $FilePath -Destination ($FilePath + '.bad')",
+      "      throw ('[FAIL] Lech SHA256! Ky vong ' + $expected + ' nhung nhan ' + $actual)",
+      "    }",
+      "    Write-Host ('  [OK] SHA256 khop: ' + $actual) -ForegroundColor Green",
+      "  } else {",
+      "    Write-Host ('  SHA256: ' + $actual) -ForegroundColor DarkGray",
+      "  }",
+      "}",
       ""
     ];
 
@@ -189,9 +223,12 @@
         lines.push("  $rel = Invoke-RestMethod -Uri " + psSingleQuote("https://api.github.com/repos/" + app.ghRepo + "/releases/latest") + " -Headers @{ 'User-Agent' = 'TNhan-Rescue-Hub' }");
         lines.push("  $asset = $rel.assets | Where-Object { $_.name -match " + psSingleQuote(app.ghPattern) + " } | Select-Object -First 1");
         lines.push("  if (-not $asset) { throw " + psSingleQuote("Khong tim thay asset khop mau: " + app.ghPattern) + " }");
-        lines.push("  $dest = Join-Path $OutDir $asset.name");
+        lines.push("  Assert-SafeUrl $asset.browser_download_url");
+        lines.push("  $safeName = Get-SafeFileName $asset.name");
+        lines.push("  $dest = Join-Path $OutDir $safeName");
         lines.push("  curl.exe -L --fail -o $dest $asset.browser_download_url");
         lines.push("  if ($LASTEXITCODE -ne 0) { throw ('curl.exe that bai, exit code ' + $LASTEXITCODE) }");
+        lines.push("  Verify-DownloadedHash $dest $asset.digest");
         lines.push("  Write-Host ('  OK: ' + $dest) -ForegroundColor Green");
         lines.push("} catch {");
         lines.push("  Write-Warning ('  Loi tai " + app.name.replace(/'/g, "''") + ": ' + $_.Exception.Message)");
@@ -203,9 +240,12 @@
         const directUrl = urlMatch ? urlMatch[1] : app.releases;
         const fileName = outMatch ? outMatch[1].replace(/^["']|["']$/g, "") : (app.name.replace(/\s+/g, "-") + ".zip");
         lines.push("try {");
-        lines.push("  $dest = Join-Path $OutDir " + psSingleQuote(fileName));
+        lines.push("  Assert-SafeUrl " + psSingleQuote(directUrl));
+        lines.push("  $safeName = Get-SafeFileName " + psSingleQuote(fileName));
+        lines.push("  $dest = Join-Path $OutDir $safeName");
         lines.push("  curl.exe -L --fail -o $dest " + psSingleQuote(directUrl));
         lines.push("  if ($LASTEXITCODE -ne 0) { throw ('curl.exe that bai, exit code ' + $LASTEXITCODE) }");
+        lines.push("  Verify-DownloadedHash $dest ''");
         lines.push("  Write-Host ('  OK: ' + $dest) -ForegroundColor Green");
         lines.push("} catch {");
         lines.push("  Write-Warning ('  Loi tai " + app.name.replace(/'/g, "''") + ": ' + $_.Exception.Message)");
@@ -260,7 +300,7 @@
     const curl = curlFor(app);
     const isChecked = selected.has(app.name);
     const buttons = [
-      "<a class='btn' href='" + esc(app.releases) + "' target='_blank' rel='noopener'>" +
+      "<a class='btn' href='" + esc(safeHref(app.releases)) + "' target='_blank' rel='noopener noreferrer'>" +
         esc(app.releasesLabel || "GitHub Releases") + "</a>"
     ];
     if (app.winget) {
@@ -271,7 +311,7 @@
       buttons.push("<button type='button' class='btn-ghost' data-copy='" + esc(curl) + "'>curl</button>");
     }
     if (app.repo && app.repo !== app.releases) {
-      buttons.push("<a class='btn-ghost' href='" + esc(app.repo) + "' target='_blank' rel='noopener'>Repo</a>");
+      buttons.push("<a class='btn-ghost' href='" + esc(safeHref(app.repo)) + "' target='_blank' rel='noopener noreferrer'>Repo</a>");
     }
     return "<article class='card app-card" + (isChecked ? " selected" : "") + "' data-group='" + esc(app.group) + "' data-app-name='" + esc(app.name) + "'>" +
       "<div class='app-head'>" +
