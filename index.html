@@ -75,7 +75,10 @@
     </nav>
 
     <section class="holiday-notice" id="holiday-notice" aria-label="Thông báo ngày lễ sắp tới">
-      <div class="hn-items" id="holiday-notice-items"></div>
+      <span class="hn-today-pill" id="holiday-notice-today"></span>
+      <div class="hn-marquee" id="holiday-notice-marquee" tabindex="0" role="button" aria-label="Xem chi tiết Lịch Lễ (Tab 8)">
+        <div class="hn-track" id="holiday-notice-items"></div>
+      </div>
       <button type="button" class="btn-ghost hn-toggle" id="holiday-notice-toggle" aria-expanded="true">Thu gọn</button>
     </section>
 

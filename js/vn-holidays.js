@@ -411,51 +411,91 @@
   // =========================================================================
   // 4. Thanh thông báo lễ gọn dưới Tabbar + Tab 8 (Danh sách & Lịch tháng)
   // =========================================================================
-  function renderNoticeBar() {
+  function buildNoticeData(todayOverride) {
+    const today = todayOverride || vnTodayTuple();
+    const todayJdn = jdFromDate(today[0], today[1], today[2]);
+    const todayLunar = convertSolar2Lunar(today[0], today[1], today[2]);
+
+    const pool = getHolidaysForYear(today[2]).concat(getHolidaysForYear(today[2] + 1));
+    const todayItems = pool.filter((x) => x.jdn === todayJdn);
+    const upcoming = pool.filter((x) => x.jdn > todayJdn).slice(0, todayItems.length ? 2 : 3);
+
+    const todayLabel = "Hôm nay: " + WEEKDAYS[dayOfWeek(today[0], today[1], today[2])] + ", " +
+      pad2(today[0]) + "/" + pad2(today[1]) + "/" + today[2] +
+      " (" + todayLunar[0] + "/" + todayLunar[1] + (todayLunar[3] ? " nhuận" : "") + " ÂL)";
+
+    const upcomingText = upcoming.map((x) => {
+      const diff = x.jdn - todayJdn;
+      const cd = diff === 1 ? "ngày mai" : ("còn " + diff + " ngày");
+      return x.name + " (" + pad2(x.dd) + "/" + pad2(x.mm) + ", " + cd + ")";
+    }).join(" • ");
+
+    let tickerText = "";
+    let hasHoliday = false;
+    let isMajor = false;
+    let jumpKey = dateKey(today[0], today[1], today[2]);
+
+    if (todayItems.length > 0) {
+      hasHoliday = true;
+      isMajor = todayItems.some((x) => x.isOfficial || x.isObligation);
+      const todayText = todayItems.map((x) => "★ " + x.name + " (" + x.badge + ")").join(" • ");
+      tickerText = "🎉 Hôm nay có lễ: " + todayText + (upcomingText ? " • Sắp tới: " + upcomingText : "");
+    } else {
+      if (upcoming[0]) jumpKey = upcoming[0].key;
+      tickerText = "Hôm nay không có ngày lễ nào — bào việc thôi :V" +
+        (upcomingText ? " • Sắp tới: " + upcomingText : "");
+    }
+
+    return {
+      todayLabel: todayLabel,
+      tickerText: tickerText,
+      hasHoliday: hasHoliday,
+      isMajor: isMajor,
+      jumpKey: jumpKey
+    };
+  }
+
+  function renderNoticeBar(todayOverride) {
     const bar = $("holiday-notice");
+    const todayEl = $("holiday-notice-today");
+    const marqueeEl = $("holiday-notice-marquee");
     const itemsEl = $("holiday-notice-items");
     const toggleBtn = $("holiday-notice-toggle");
     if (!bar || !itemsEl) return;
 
-    const today = vnTodayTuple();
-    const todayJdn = jdFromDate(today[0], today[1], today[2]);
-    const todayLunar = convertSolar2Lunar(today[0], today[1], today[2]);
+    const info = buildNoticeData(todayOverride);
     const collapsed = localStorage.getItem(COLLAPSE_KEY) === "1";
 
     bar.classList.toggle("collapsed", collapsed);
+    bar.classList.toggle("has-holiday", info.hasHoliday);
+    bar.classList.toggle("is-major", info.isMajor);
+    bar.dataset.jumpKey = info.jumpKey;
+
+    if (todayEl) todayEl.textContent = info.todayLabel;
+    if (marqueeEl) marqueeEl.hidden = collapsed;
     if (toggleBtn) {
       toggleBtn.textContent = collapsed ? "Mở lịch lễ" : "Thu gọn";
       toggleBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
     }
 
-    const pool = getHolidaysForYear(today[2]).concat(getHolidaysForYear(today[2] + 1));
-    const todayItems = pool.filter((x) => x.jdn === todayJdn);
-    const upcoming = pool.filter((x) => x.jdn > todayJdn).slice(0, 3);
-    const shown = todayItems.concat(upcoming).slice(0, 4);
-
-    const todaySummary = "Hôm nay " + WEEKDAYS[dayOfWeek(today[0], today[1], today[2])] + " " +
-      pad2(today[0]) + "/" + pad2(today[1]) + " (" + todayLunar[0] + "/" + todayLunar[1] + " ÂL)";
-
     if (collapsed) {
-      const nextOne = todayItems[0] || upcoming[0];
-      itemsEl.innerHTML = "<span class='hn-today'>" + esc(todaySummary) + "</span>" +
-        (nextOne
-          ? " · <button type='button' class='hn-chip' data-jump-holiday='" + esc(nextOne.key) + "'>" +
-              esc(nextOne.name) + " (" + esc(countdownLabel(nextOne.jdn, todayJdn)) + ")</button>"
-          : "");
+      itemsEl.textContent = "";
       return;
     }
 
-    const chips = shown.map((x) => {
-      const isNow = x.jdn === todayJdn;
-      const cls = isNow ? "hn-chip is-today" : (x.isOfficial ? "hn-chip is-official" : "hn-chip");
-      return "<button type='button' class='" + cls + "' data-jump-holiday='" + esc(x.key) + "'>" +
-        "<b>" + esc(countdownLabel(x.jdn, todayJdn)) + ":</b> " +
-        esc(x.name) + " — " + pad2(x.dd) + "/" + pad2(x.mm) + " (" + x.lunarDay + "/" + x.lunarMonth + " ÂL)" +
-      "</button>";
-    }).join("");
+    // Tạo 2 bản sao bằng textContent (chống XSS tuyệt đối, nối vòng mượt -50%)
+    while (itemsEl.firstChild) itemsEl.removeChild(itemsEl.firstChild);
+    const seg1 = document.createElement("span");
+    seg1.className = "hn-seg";
+    seg1.textContent = info.tickerText + "   •   ";
 
-    itemsEl.innerHTML = "<span class='hn-today'>" + esc(todaySummary) + "</span>" + chips;
+    const seg2 = document.createElement("span");
+    seg2.className = "hn-seg";
+    seg2.setAttribute("aria-hidden", "true");
+    seg2.textContent = info.tickerText + "   •   ";
+
+    itemsEl.appendChild(seg1);
+    itemsEl.appendChild(seg2);
   }
 
   function matchesFilter(item, filter) {
@@ -602,20 +642,28 @@
       });
     }
 
-    const bar = $("holiday-notice-items");
-    if (bar) {
-      bar.addEventListener("click", (ev) => {
-        const chip = ev.target.closest("[data-jump-holiday]");
-        if (!chip) return;
-        const key = chip.dataset.jumpHoliday;
-        const parts = key.split("-").map(Number);
-        if (parts.length === 3) {
-          state.year = parts[0];
-          state.month = parts[1];
-          state.selectedDayKey = key;
+    const marquee = $("holiday-notice-marquee");
+    if (marquee) {
+      const jump = () => {
+        const barEl = $("holiday-notice");
+        const key = barEl && barEl.dataset.jumpKey;
+        if (key) {
+          const parts = key.split("-").map(Number);
+          if (parts.length === 3) {
+            state.year = parts[0];
+            state.month = parts[1];
+            state.selectedDayKey = key;
+          }
         }
         if (window.TNhanApp && window.TNhanApp.switchTab) window.TNhanApp.switchTab("holidays");
         renderHolidaysTab();
+      };
+      marquee.addEventListener("click", jump);
+      marquee.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          jump();
+        }
       });
     }
 
@@ -788,6 +836,8 @@
     getHolidaysForYear: getHolidaysForYear,
     getSearchableHolidays: getSearchableHolidays,
     focusDate: focusDate,
+    buildNoticeData: buildNoticeData,
+    renderNoticeBar: renderNoticeBar,
     countdownLabel: countdownLabel,
     jdFromDate: jdFromDate
   };
