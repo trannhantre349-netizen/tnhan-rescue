@@ -427,7 +427,15 @@
     const upcomingText = upcoming.map((x) => {
       const diff = x.jdn - todayJdn;
       const cd = diff === 1 ? "ngày mai" : ("còn " + diff + " ngày");
-      return x.name + " (" + pad2(x.dd) + "/" + pad2(x.mm) + ", " + cd + ")";
+      const ddMm = pad2(x.dd) + "/" + pad2(x.mm);
+      const trailingRe = new RegExp("\\(([^)]*" + ddMm.replace("/", "\\/") + "[^)]*)\\)\\s*$");
+      if (trailingRe.test(x.name)) {
+        return x.name.replace(trailingRe, "($1, " + cd + ")");
+      }
+      if (x.name.indexOf(ddMm) !== -1) {
+        return x.name + " (" + cd + ")";
+      }
+      return x.name + " (" + ddMm + ", " + cd + ")";
     }).join(" • ");
 
     let tickerText = "";
@@ -496,6 +504,13 @@
 
     itemsEl.appendChild(seg1);
     itemsEl.appendChild(seg2);
+
+    // Tính tốc độ chạy chữ vừa mắt (~65 px/s, tối thiểu 18s)
+    if (typeof seg1.getBoundingClientRect === "function") {
+      const w = seg1.getBoundingClientRect().width || seg1.offsetWidth || 0;
+      const dur = w > 0 ? Math.max(18, Math.round(w / 65)) : 28;
+      itemsEl.style.setProperty("--hn-duration", dur + "s");
+    }
   }
 
   function matchesFilter(item, filter) {
