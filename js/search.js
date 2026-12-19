@@ -173,8 +173,8 @@
 
     const officeLink = $("link-tnhan-office");
     if (officeLink) {
-      const officeDesc = "6 công cụ Office cục bộ, không upload, dùng offline";
-      const officeKeys = "office word excel powerpoint xlsx xlsm docx docm pptx pptm go khoa khoa sua protect sheet workbook restrict editing read only modifyverifier sheet an sieu an veryhidden hidden hang loat zip mat khau password giai ma khoi phuc hash soi dung luong inspector trich xuat anh media xoa metadata docprops nen anh chuyen ma vni tcvn3 unicode font loi offline cuc bo chia se mo nhanh";
+      const officeDesc = "10 công cụ Office cục bộ, không upload, dùng offline";
+      const officeKeys = "office word excel powerpoint xlsx xlsm docx docm pptx pptm go khoa khoa sua protect sheet workbook restrict editing read only modifyverifier sheet an sieu an veryhidden hidden hang loat zip mat khau password giai ma khoi phuc hash soi dung luong inspector trich xuat anh media xoa metadata docprops nen anh chuyen ma vni tcvn3 unicode font loi offline cuc bo chia se mo nhanh don phinh dong trong calcchain in an a4 fit trang sua loi repair cap cuu zip go macro xoa macro xlsm external link mark as final track changes comments speaker notes font nhung so sanh diff gop excel merge xuat csv json bom";
       items.push({
         kind: "Liên kết",
         tabId: "",
@@ -194,7 +194,10 @@
     const q = normText(String(query || "").trim());
     if (!q) return index.slice(0, 14);
     const tokens = q.split(/\s+/).filter(Boolean);
-    return index.filter((item) => tokens.every((t) => item.searchText.indexOf(t) !== -1)).slice(0, 24);
+    const matches = index.filter((item) => tokens.every((t) => item.searchText.indexOf(t) !== -1));
+    const exactPhrase = matches.filter((item) => item.searchText.indexOf(q) !== -1);
+    const otherMatches = matches.filter((item) => item.searchText.indexOf(q) === -1);
+    return exactPhrase.concat(otherMatches).slice(0, 24);
   }
 
   function highlightEl(el) {
