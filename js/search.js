@@ -174,7 +174,7 @@
     const officeLink = $("link-tnhan-office");
     if (officeLink) {
       const officeDesc = "10 công cụ Office cục bộ, không upload, dùng offline";
-      const officeKeys = "office word excel powerpoint xlsx xlsm docx docm pptx pptm go khoa khoa sua protect sheet workbook restrict editing read only modifyverifier sheet an sieu an veryhidden hidden hang loat zip mat khau password giai ma khoi phuc hash soi dung luong inspector trich xuat anh media xoa metadata docprops nen anh chuyen ma vni tcvn3 unicode font loi offline cuc bo chia se mo nhanh don phinh dong trong calcchain in an a4 fit trang sua loi repair cap cuu zip go macro xoa macro xlsm external link mark as final track changes comments speaker notes font nhung so sanh diff gop excel merge xuat csv json bom";
+      const officeKeys = "office word excel powerpoint xlsx xlsm docx docm pptx pptm go khoa khoa sua protect sheet workbook restrict editing read only modifyverifier sheet an sieu an veryhidden hidden hang loat zip mat khau password giai ma khoi phuc hash soi dung luong inspector trich xuat anh media xoa metadata docprops nen anh chuyen ma vni tcvn3 unicode font loi offline cuc bo chia se mo nhanh don phinh dong trong calcchain in an a4 fit trang sua loi repair cap cuu zip go macro xoa macro xlsm external link mark as final track changes comments speaker notes font nhung so sanh diff gop excel merge xuat csv json bom khu trung style styles.xml qua nhieu dinh dang hien hang cot an unhide bo loc ket loi cong thuc #ref #div/0 chu ky so watermark hyperlink lien ket ngoai tach sheet split excel trich chu markdown md txt";
       items.push({
         kind: "Liên kết",
         tabId: "",
