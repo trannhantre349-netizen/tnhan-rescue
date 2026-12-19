@@ -171,6 +171,22 @@
       });
     }
 
+    const officeLink = $("link-tnhan-office");
+    if (officeLink) {
+      const officeDesc = "6 công cụ Office cục bộ, không upload, dùng offline";
+      const officeKeys = "office word excel powerpoint xlsx xlsm docx docm pptx pptm go khoa khoa sua protect sheet workbook restrict editing read only modifyverifier sheet an sieu an veryhidden hidden hang loat zip mat khau password giai ma khoi phuc hash soi dung luong inspector trich xuat anh media xoa metadata docprops nen anh chuyen ma vni tcvn3 unicode font loi offline cuc bo chia se mo nhanh";
+      items.push({
+        kind: "Liên kết",
+        tabId: "",
+        tabName: "Tiện ích ngoài",
+        title: "TNhan Office",
+        snippet: officeDesc,
+        searchText: normText("TNhan Office " + officeDesc + " " + officeKeys),
+        url: officeLink.href,
+        copy: ""
+      });
+    }
+
     return items;
   }
 
