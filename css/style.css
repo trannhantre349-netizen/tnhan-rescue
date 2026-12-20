@@ -906,6 +906,7 @@ footer.site ul { margin: 8px 0 0; padding-left: 18px; }
 @media (max-width: 520px) {
   .wrap { width: min(1120px, calc(100% - 16px)); }
   .actions .btn-label { display: none; }
+  .topbar .actions { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; min-width: 0; }
   .tab { padding: 0 11px; font-size: 0.86rem; min-height: 38px; }
   .cal-cell { min-height: 52px; padding: 4px; }
   .holiday-notice { min-height: 48px; gap: 10px; padding: 10px 14px; }
