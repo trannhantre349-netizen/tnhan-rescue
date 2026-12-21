@@ -154,6 +154,18 @@
       });
     }
 
+    // 5b. Mục Hướng dẫn sử dụng (mở hộp thoại hướng dẫn)
+    items.push({
+      kind: "Hướng dẫn",
+      tabId: "",
+      tabName: "Tiện ích",
+      title: "Hướng dẫn sử dụng — cả 3 ứng dụng",
+      snippet: "Cách dùng offline như app, nguyên tắc an toàn, chọn đúng TNhan Rescue / Office / PDF",
+      searchText: normText("huong dan su dung cach dung huong dan cach su dung dung tool luu y canh bao quyen admin administrator offline cai app ung dung pwa ctrl k tim kiem nhanh sao luu ban goc chu ky so"),
+      guide: true,
+      copy: ""
+    });
+
     // 6. Liên kết nhanh ngoài site: TNhan PDF Offline (chip ở thanh lối tắt)
     const pdfLink = $("link-tnhan-pdf");
     if (pdfLink) {
@@ -211,6 +223,11 @@
 
   function jumpToItem(item) {
     if (!item) return;
+    if (item.guide) {
+      closeModal();
+      if (window.TNhanGuide && window.TNhanGuide.open) window.TNhanGuide.open();
+      return;
+    }
     if (item.url) {
       closeModal();
       const a = document.createElement("a");

@@ -31,6 +31,50 @@
     return "\"" + stripNewlines(s).replace(/"/g, "") + "\"";
   }
 
+  // Ghi chú nhanh theo kịch bản — 3 dòng: Tác dụng / Quyền & cách chạy / Cảnh báo.
+  const SCENARIO_NOTES = {
+    boot: {
+      effect: "Tác dụng: dựng USB/WinPE cứu hộ và nạp lại boot Windows (UEFI hoặc Legacy/MBR).",
+      rights: "Quyền: các lệnh diskpart/bcdboot cần PowerShell hoặc CMD quyền Administrator, thường chạy trong WinPE/PE.",
+      warn: "Cảnh báo: kiểm tra kỹ ký tự ổ (disk) và phân vùng trước khi ghi — nhầm phân vùng dữ liệu có thể mất dữ liệu."
+    },
+    dism: {
+      effect: "Tác dụng: quét và sửa image Windows offline bằng DISM / SFC (dùng trong WinPE khi Windows không boot).",
+      rights: "Quyền: PowerShell hoặc CMD quyền Administrator trong môi trường PE.",
+      warn: "Cảnh báo: chỉ định đúng ổ Windows offline (vd D:\\); lệnh có thể chạy rất lâu — không ngắt giữa chừng."
+    },
+    printer: {
+      effect: "Tác dụng: reset Print Spooler, xóa lệnh in kẹt và mở Print Server Properties dọn driver.",
+      rights: "Quyền: net stop/start spooler cần Administrator; printui.exe mở được với user thường.",
+      warn: "Cảnh báo: dừng spooler sẽ hủy các lệnh in đang chờ trong hàng đợi — lưu ý trước khi chạy."
+    },
+    network: {
+      effect: "Tác dụng: reset Winsock/TCP-IP, khởi động lại dịch vụ Smart Card và kiểm tra chứng thư số.",
+      rights: "Quyền: netsh winsock reset cần Administrator; các lệnh còn lại thường không bắt buộc.",
+      warn: "Cảnh báo: reset Winsock xóa một số cấu hình mạng tùy chỉnh — ghi lại trước khi chạy."
+    },
+    spooler: {
+      effect: "Tác dụng: dừng dịch vụ Spooler, XÓA TOÀN BỘ lệnh in đang chờ trong %SystemRoot%\\System32\\spool\\PRINTERS rồi khởi động lại.",
+      rights: "Quyền: PowerShell hoặc CMD quyền Administrator.",
+      warn: "Cảnh báo: mọi lệnh in chưa in xong sẽ bị xóa vĩnh viễn khỏi hàng đợi — chỉ chạy khi chắc chắn kẹt lệnh in."
+    },
+    printerport: {
+      effect: "Tác dụng: thêm cổng TCP/IP tĩnh cho máy in mạng (Add-PrinterPort) và liệt kê các cổng hiện có (Get-PrinterPort).",
+      rights: "Quyền: Add-PrinterPort/Get-PrinterPort cần PowerShell hoặc CMD quyền Administrator.",
+      warn: "Cảnh báo: kiểm tra đúng IP máy in trước khi thêm; sau đó cần gán cổng vào máy in (Add-Printer -PortName) thì in mới hoạt động."
+    },
+    netrefresh: {
+      effect: "Tác dụng: xả DNS cache (flushdns), đăng ký lại DNS, refresh NetBIOS (nbtstat -R) và kiểm tra kết nối cổng TCP (Test-NetConnection).",
+      rights: "Quyền: hầu hết lệnh chạy được với user thường; một số tùy chọn Test-NetConnection có thể cần quyền cao hơn.",
+      warn: "Cảnh báo: thay đúng tên host và số cổng cần kiểm tra (vd 443 HTTPS, 9100 máy in) trước khi kết luận mạng lỗi."
+    },
+    service: {
+      effect: "Tác dụng: xem trạng thái và khởi động lại một dịch vụ Windows (mặc định Spooler).",
+      rights: "Quyền: sc query/Get-Service chạy được với user thường; Restart-Service/net stop-start cần Administrator.",
+      warn: "Cảnh báo: chỉ khởi động lại đúng dịch vụ bạn hiểu rõ — một số dịch vụ hệ thống không nên tắt/kết thúc."
+    }
+  };
+
   function buildCommands(opts) {
     const scenario = opts.scenario || "boot";
     const shell = opts.shell === "cmd" ? "cmd" : "ps";
@@ -235,6 +279,22 @@
     });
 
     if (badgeEl) badgeEl.textContent = (shellEl && shellEl.value === "cmd") ? "cmd" : "powershell";
+
+    const noteEl = $("cb-note");
+    if (noteEl) {
+      const note = SCENARIO_NOTES[scenario];
+      if (note) {
+        noteEl.textContent = "";
+        [note.effect, note.rights, note.warn].forEach((line) => {
+          const p = document.createElement("div");
+          p.className = "cb-note-line";
+          p.textContent = line;
+          noteEl.appendChild(p);
+        });
+      } else {
+        noteEl.textContent = "";
+      }
+    }
 
     if (res.error) {
       if (errEl) { errEl.textContent = res.error; errEl.hidden = false; }

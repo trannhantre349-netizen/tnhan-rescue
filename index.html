@@ -49,6 +49,7 @@
         <button type="button" class="btn-ghost" id="wake-toggle" aria-pressed="false" hidden>Giữ sáng</button>
         <button type="button" class="icon-btn" id="theme-toggle" aria-pressed="false">Sáng</button>
         <button type="button" class="btn-ghost" id="open-settings">Cài đặt</button>
+        <button type="button" class="btn-ghost" id="open-guide" aria-label="Hướng dẫn sử dụng"><span aria-hidden="true">?</span> <span class="btn-label">Hướng dẫn</span></button>
       </div>
     </div>
   </header>
@@ -216,6 +217,14 @@ bootsect /nt60 SYS /mbr</pre>
           <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/diskpart" target="_blank" rel="noopener noreferrer">Microsoft Learn — diskpart</a>
         </div>
       </article>
+    <details class="tool-guide">
+      <summary>Hướng dẫn nhanh — USB &amp; Boot</summary>
+      <div class="tool-guide-body">
+        <p><strong>Mục đích:</strong> tạo USB boot đa năng (Ventoy/Rufus) và sửa lỗi máy không vào được Windows (UEFI/Legacy).</p>
+        <p><strong>Thứ tự thao tác:</strong> chuẩn bị USB → tạo boot theo card tương ứng → vào WinPE/PE → dùng diskpart nhận diện EFI/MSR/Windows → nạp lại boot UEFI hoặc Legacy theo đúng mục.</p>
+        <p><strong>Lưu ý:</strong> mọi lệnh diskpart/bcdboot chạy quyền Administrator — kiểm tra kỹ số ổ (disk) và phân vùng trước khi ghi, nhầm ổ có thể mất dữ liệu. Ưu tiên thao tác trong môi trường WinPE.</p>
+      </div>
+    </details>
     </section>
 
     <section class="panel" id="panel-tib">
@@ -266,6 +275,14 @@ bcdedit /enum all</pre>
           <li><input type="checkbox" data-check="tib-efi-3"><span>Vào được Windows, rồi mới bật lại Secure Boot nếu chính sách máy yêu cầu.</span></li>
         </ol>
       </article>
+    <details class="tool-guide">
+      <summary>Hướng dẫn nhanh — Restore .TIB</summary>
+      <div class="tool-guide-body">
+        <p><strong>Mục đích:</strong> bung bản sao lưu .tib (Acronis) sang SSD/USB mới và xử lý khi restore xong không boot.</p>
+        <p><strong>Thứ tự thao tác:</strong> khởi động môi trường phục hồi → chọn file .tib → restore sang phân vùng/ổ đích → nếu không boot thì làm theo mục xử lý “chỉ còn phân vùng Windows”.</p>
+        <p><strong>Lưu ý:</strong> restore ghi trực tiếp lên phân vùng đích — sao lưu dữ liệu cần giữ trước; kiểm tra đúng ổ trước khi bắt đầu.</p>
+      </div>
+    </details>
     </section>
 
     <section class="panel" id="panel-hw">
@@ -367,6 +384,14 @@ chkdsk C: /f</pre>
           </div>
         </details>
       </article>
+    <details class="tool-guide">
+      <summary>Hướng dẫn nhanh — Phần cứng</summary>
+      <div class="tool-guide-body">
+        <p><strong>Mục đích:</strong> bộ công cụ cứu hộ phần cứng: bootcuuhoTNhan, LibreHardwareMonitor (nhiệt độ), MemTest (RAM), kiểm tra bad sector/sức khỏe ổ, tra cứu mã lỗi BSOD/Windows Update/Bíp BIOS.</p>
+        <p><strong>Thứ tự thao tác:</strong> boot vào môi trường cứu hộ → chạy công cụ tương ứng → xem checklist “Quy trình test nhanh” theo thứ tự nhiệt độ → RAM → ổ đĩa.</p>
+        <p><strong>Lưu ý:</strong> cần quyền Administrator; test RAM/ổ mất nhiều thời gian — không ngắt giữa chừng; kết quả chỉ mang tính chẩn đoán nhanh.</p>
+      </div>
+    </details>
     </section>
 
     <section class="panel" id="panel-rclone">
@@ -455,6 +480,14 @@ chkdsk C: /f</pre>
 rclone hashsum MD5 "E:\Can-cuu"</pre>
         </div>
       </article>
+    <details class="tool-guide">
+      <summary>Hướng dẫn nhanh — rclone</summary>
+      <div class="tool-guide-body">
+        <p><strong>Mục đích:</strong> kéo/đẩy dữ liệu khẩn cấp giữa máy và remote (Drive, S3, máy khác…) bằng lệnh rclone.</p>
+        <p><strong>Thứ tự thao tác:</strong> chọn thao tác copy/sync/check/md5sum/lsf → điền remote/nguồn/đích → xem lệnh sinh ra (có kèm lệnh check đối chiếu) → Copy chạy trong CMD/PowerShell.</p>
+        <p><strong>Lưu ý:</strong> <code>sync</code> và <code>copy</code> ghi đè lên đích — kiểm tra kỹ chiều copy-down/copy và tên remote trước khi chạy; lệnh chạy ngoài trang nên tự chịu trách nhiệm.</p>
+      </div>
+    </details>
     </section>
 
     <section class="panel" id="panel-drive">
@@ -473,6 +506,14 @@ rclone hashsum MD5 "E:\Can-cuu"</pre>
         <p class="sub">File lớn hơn khoảng 100MB đôi khi bị Google hỏi xác nhận trên trình duyệt. Khi đó dùng nút copy <code>rclone</code> với remote <code>drive5tb:</code> — ổn định hơn link <code>uc?export=download</code>.</p>
       </article>
       <div id="drive-list"></div>
+    <details class="tool-guide">
+      <summary>Hướng dẫn nhanh — Drive 5TB</summary>
+      <div class="tool-guide-body">
+        <p><strong>Mục đích:</strong> duyệt file/thư mục trên Google Drive 5TB ngay trong trang và lấy lệnh rclone tương ứng.</p>
+        <p><strong>Thứ tự thao tác:</strong> mở “Cài đặt” nhập Google Drive API key → quay lại tab này duyệt thư mục → bấm copy lệnh rclone của mục cần dùng.</p>
+        <p><strong>Lưu ý:</strong> API key chỉ lưu trong trình duyệt này, không gửi đi đâu; thư mục Drive phải ở chế độ “ai có liên kết đều xem được” thì API key mới liệt kê được.</p>
+      </div>
+    </details>
     </section>
 
     <section class="panel" id="panel-apps">
@@ -490,6 +531,14 @@ rclone hashsum MD5 "E:\Can-cuu"</pre>
         <div id="apps-local-tool-mount" style="margin-top:12px" hidden></div>
         <p class="status" id="apps-status">Đang tải…</p>
       </article>
+    <details class="tool-guide">
+      <summary>Hướng dẫn nhanh — Kho App (GitHub)</summary>
+      <div class="tool-guide-body">
+        <p><strong>Mục đích:</strong> danh sách app cứu hộ/phần mềm hay dùng kèm lệnh cài đặt tự động.</p>
+        <p><strong>Thứ tự thao tác:</strong> tìm tên app trong ô lọc → xem mô tả → Copy lệnh <code>winget install</code> → chạy trong PowerShell/CMD trên máy đích.</p>
+        <p><strong>Lưu ý:</strong> lệnh winget cần Windows có sẵn winget và quyền phù hợp; một số app có bản portable trên GitHub nếu winget không có.</p>
+      </div>
+    </details>
     </section>
 
     <section class="panel" id="panel-net">
@@ -608,6 +657,7 @@ rclone hashsum MD5 "E:\Can-cuu"</pre>
           </header>
           <pre id="cb-out"></pre>
         </div>
+        <div class="callout info" id="cb-note" aria-live="polite"></div>
       </article>
 
       <article class="card">
@@ -777,6 +827,14 @@ net start spooler</pre>
           <div id="ho-preview"></div>
         </div>
       </article>
+    <details class="tool-guide">
+      <summary>Hướng dẫn nhanh — Mạng &amp; Helpdesk</summary>
+      <div class="tool-guide-body">
+        <p><strong>Mục đích:</strong> trung tâm xử lý mạng &amp; máy in: tính subnet/VLSM, sinh lệnh Windows/WinPE/máy in/mạng, checklist máy in &amp; USB token, bảng tra cổng, nhật ký cứu hộ, phiếu bàn giao.</p>
+        <p><strong>Thứ tự thao tác:</strong> chọn card phù hợp → điền tham số (form sinh lệnh cập nhật ngay, có khung chú ý quyền/cảnh báo bên dưới) → Copy lệnh → chạy trong PowerShell/CMD quyền cần thiết.</p>
+        <p><strong>Lưu ý:</strong> các lệnh quản trị (dừng/khởi động service, thêm cổng, reset Winsock) cần quyền Administrator — luôn đọc cảnh báo: xóa spooler sẽ mất lệnh in đang chờ, sync/xóa nhầm có thể mất dữ liệu.</p>
+      </div>
+    </details>
     </section>
 
     <section class="panel" id="panel-holidays">
@@ -848,6 +906,14 @@ net start spooler</pre>
         </form>
         <div id="custom-holiday-list" class="log-list"></div>
       </article>
+    <details class="tool-guide">
+      <summary>Hướng dẫn nhanh — Lịch Lễ</summary>
+      <div class="tool-guide-body">
+        <p><strong>Mục đích:</strong> xem lịch ngày lễ Việt Nam &amp; Công giáo, lọc theo loại (đang lọc/lễ trọng/ngày riêng) và thêm ngày kỷ niệm cá nhân.</p>
+        <p><strong>Thứ tự thao tác:</strong> chọn chế độ lịch (dương/âm) → xem danh sách ngày lễ → thêm “lễ riêng” ở mục bên dưới nếu cần.</p>
+        <p><strong>Lưu ý:</strong> lễ riêng và checklist chỉ lưu trong trình duyệt này (localStorage) — không đồng bộ sang thiết bị khác.</p>
+      </div>
+    </details>
     </section>
   </main>
 
@@ -939,6 +1005,42 @@ net start spooler</pre>
       <div class="qr-canvas-wrap">
         <canvas id="qr-canvas" hidden></canvas>
       </div>
+    </div>
+  </div>
+  <div class="modal" id="guide-modal" hidden>
+    <div class="dialog guide-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+      <div class="guide-head">
+        <h3 id="guide-modal-title">Hướng dẫn sử dụng — cả 3 ứng dụng</h3>
+        <button type="button" class="btn-ghost" id="guide-close" aria-label="Đóng hướng dẫn">Đóng</button>
+      </div>
+
+      <h4 class="guide-h">Chọn đúng app</h4>
+      <div class="guide-table-wrap">
+        <table class="guide-table">
+          <thead><tr><th scope="col">Nhu cầu</th><th scope="col">Ứng dụng</th></tr></thead>
+          <tbody>
+            <tr><td>Sổ tay cứu hộ: boot/USB, restore .tib, phần cứng, rclone, Drive, sinh lệnh IT</td><td><strong>TNhan Rescue</strong> (trang này)</td></tr>
+            <tr><td>Sửa/kiểm định/chuyển mã/tách file Office — 11 công cụ</td><td><a href="https://trannhantre349-netizen.github.io/tnhan-office/" target="_blank" rel="noopener noreferrer">TNhan Office</a></td></tr>
+            <tr><td>Kiểm toán, chữ ký số, lọc trang trắng, chuẩn khổ, watermark, metadata — 17 công cụ</td><td><a href="https://trannhantre349-netizen.github.io/tnhan-pdf/" target="_blank" rel="noopener noreferrer">TNhan PDF Offline</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4 class="guide-h">Dùng như app trên điện thoại/máy tính</h4>
+      <ul class="guide-list">
+        <li><strong>Chrome/Edge:</strong> mở trang → menu ⋮ → “Cài đặt ứng dụng” / “Install app” để có biểu tượng mở nhanh.</li>
+        <li><strong>Safari iPhone:</strong> nút Chia sẻ → “Thêm vào MH chính” để dùng như app, mở offline sau khi đã tải.</li>
+        <li><strong>Cập nhật bản mới:</strong> sau khi chủ web đẩy bản mới, nhấn <code>Ctrl + Shift + R</code> (hoặc đóng/mở lại app) để tải lại.</li>
+        <li><strong>Tìm nhanh:</strong> bấm <code>Ctrl + K</code> gõ không dấu để nhảy tới lệnh, checklist, app, file Drive hoặc mục Hướng dẫn.</li>
+      </ul>
+
+      <h4 class="guide-h">Nguyên tắc an toàn chung</h4>
+      <ul class="guide-list">
+        <li>Luôn <strong>sao lưu file/dữ liệu gốc</strong> trước khi chạy công cụ ghi (diskpart, restore, xóa spooler, đồng bộ cloud).</li>
+        <li>Đọc kỹ <strong>cảnh báo quyền Administrator</strong> và lưu ý ngay dưới mỗi lệnh/công cụ trước khi chạy.</li>
+        <li>Mọi xử lý Office/PDF trên TNhan Office &amp; TNhan PDF diễn ra <strong>cục bộ trong trình duyệt</strong>, không tải file lên máy chủ.</li>
+        <li>Checklist và nhật ký trên trang này chỉ lưu trong trình duyệt của bạn — đổi máy/trình duyệt sẽ không còn.</li>
+      </ul>
     </div>
   </div>
   <div class="toast" id="toast" hidden>Đã copy</div>

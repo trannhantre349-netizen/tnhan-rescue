@@ -760,6 +760,30 @@
     if (document.getElementById("panel-" + id)) switchTab(id);
   });
 
+  function openGuide() {
+    const m = $("guide-modal");
+    if (m) m.hidden = false;
+  }
+  function closeGuide() {
+    const m = $("guide-modal");
+    if (m) m.hidden = true;
+  }
+  window.TNhanGuide = { open: openGuide, close: closeGuide };
+
+  const guideOpenBtn = $("open-guide");
+  if (guideOpenBtn) guideOpenBtn.addEventListener("click", openGuide);
+  const guideModal = $("guide-modal");
+  if (guideModal) {
+    guideModal.addEventListener("click", (ev) => {
+      if (ev.target === guideModal) closeGuide();
+    });
+  }
+  const guideCloseBtn = $("guide-close");
+  if (guideCloseBtn) guideCloseBtn.addEventListener("click", closeGuide);
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && guideModal && !guideModal.hidden) closeGuide();
+  });
+
   window.TNhanApp = {
     copyText: copyText,
     toast: toast,

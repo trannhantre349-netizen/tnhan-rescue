@@ -1,4 +1,4 @@
-const CACHE = "tnhan-rescue-v25";
+const CACHE = "tnhan-rescue-v26";
 const ASSETS = [
   "./",
   "./index.html",

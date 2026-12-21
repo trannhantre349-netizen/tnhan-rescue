@@ -957,3 +957,103 @@ footer.site ul { margin: 8px 0 0; padding-left: 18px; }
   body.print-handover .ho-doc-title,
   body.print-handover .ho-doc-meta { color: #000000 !important; border-color: #cccccc !important; }
 }
+
+/* -------------------- Chú ý nhanh & Hướng dẫn -------------------------- */
+
+.tool-guide {
+  margin: 4px 0 14px;
+  padding: 10px 12px;
+  background: var(--bg-soft);
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  font-size: 0.86rem;
+}
+
+.tool-guide summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--cyan);
+}
+
+.tool-guide-body {
+  margin-top: 8px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.tool-guide-body p {
+  margin: 0 0 5px;
+}
+
+.tool-guide-body p:last-child {
+  margin-bottom: 0;
+}
+
+#cb-note {
+  margin-top: 8px;
+}
+
+#cb-note .cb-note-line {
+  margin: 0;
+  line-height: 1.55;
+}
+
+#cb-note .cb-note-line + .cb-note-line {
+  margin-top: 2px;
+}
+
+.guide-dialog {
+  width: min(680px, 100%);
+}
+
+.guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.guide-head h3 {
+  margin: 0;
+}
+
+.guide-h {
+  margin: 14px 0 6px;
+  font-size: 0.9rem;
+  color: var(--cyan);
+}
+
+.guide-table-wrap {
+  overflow-x: auto;
+}
+
+.guide-table {
+  width: 100%;
+  min-width: 460px;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.guide-table th,
+.guide-table td {
+  padding: 7px 9px;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid var(--line);
+}
+
+.guide-table th {
+  background: var(--bg-soft);
+}
+
+.guide-list {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.guide-list li {
+  margin-bottom: 4px;
+}
