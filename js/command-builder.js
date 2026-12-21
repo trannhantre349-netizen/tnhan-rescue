@@ -1,6 +1,21 @@
 (function () {
   const DRIVE_RE = /^[A-Za-z]$/;
   const SHELL_META_RE = /[&|;<>^`$\r\n]/;
+  const CTRL_RE = /[\x00-\x1F\x7F]/;
+  const PS_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+  const HOST_RE = /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/;
+  const PORT_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._ -]{0,63}$/;
+  const SERVICE_RE = /^[A-Za-z0-9_.-]{1,64}$/;
+  const IPV4_RE = /^(\d{1,3}\.){3}\d{1,3}$/;
+
+  function cleanParam(s) {
+    return String(s == null ? "" : s).replace(CTRL_RE, "").trim();
+  }
+
+  function validIpv4(s) {
+    if (!IPV4_RE.test(s)) return false;
+    return s.split(".").every((o) => { const n = Number(o); return n >= 0 && n <= 255; });
+  }
 
   function $(id) { return document.getElementById(id); }
 
@@ -24,6 +39,12 @@
     const bootMode = opts.bootMode || "UEFI";
     const wimPath = stripNewlines(opts.wimPath || "").trim();
     const printerName = stripNewlines(opts.printerName || "MayIn-VanPhong").trim() || "MayIn-VanPhong";
+    const portName = cleanParam(opts.portName || "HP_M404_LAN").trim() || "HP_M404_LAN";
+    const printerIp = cleanParam(opts.printerIp || "192.168.1.50").trim() || "192.168.1.50";
+    const netHost = cleanParam(opts.netHost || "192.168.1.1").trim() || "192.168.1.1";
+    const netPortRaw = cleanParam(opts.netPort || "443").trim() || "443";
+    const netPort = /^\d{1,5}$/.test(netPortRaw) ? String(parseInt(netPortRaw, 10)) : "";
+    const serviceName = cleanParam(opts.serviceName || "Spooler").trim() || "Spooler";
 
     if (!DRIVE_RE.test(winDrive)) {
       return { error: "Ký tự ổ Windows phải là 1 chữ cái từ A đến Z (vd: C, D, E)." };
@@ -32,9 +53,32 @@
       return { error: "Ký tự phân vùng EFI phải là 1 chữ cái từ A đến Z (vd: S, Z)." };
     }
 
+    if (scenario === "printerport") {
+      if (!PORT_NAME_RE.test(portName) || /["'`$&|;<>^]/.test(portName)) {
+        return { error: "Tên cổng không hợp lệ — chỉ dùng chữ, số, dấu cách, gạch ngang, chấm, gạch dưới (tối đa 64 ký tự)." };
+      }
+      if (!validIpv4(printerIp)) {
+        return { error: "IP máy in phải là IPv4 hợp lệ (vd 192.168.1.50)." };
+      }
+    }
+    if (scenario === "netrefresh") {
+      if (!HOST_RE.test(netHost) || /["'`$&|;<>^\s]/.test(netHost)) {
+        return { error: "Host kiểm tra không hợp lệ — chỉ dùng chữ, số, dấu chấm, gạch ngang (vd 192.168.1.1 hoặc may-in-01)." };
+      }
+      if (!netPort || Number(netPort) < 1 || Number(netPort) > 65535) {
+        return { error: "Cổng TCP phải là số nguyên từ 1 đến 65535." };
+      }
+    }
+    if (scenario === "service" && (!SERVICE_RE.test(serviceName))) {
+      return { error: "Tên dịch vụ không hợp lệ — chỉ dùng chữ, số, gạch dưới, chấm, gạch ngang (vd Spooler)." };
+    }
+
     const hasCmdRisk = shell === "cmd" && (
       (scenario === "dism" && SHELL_META_RE.test(wimPath)) ||
-      (scenario === "printer" && SHELL_META_RE.test(printerName))
+      (scenario === "printer" && SHELL_META_RE.test(printerName)) ||
+      (scenario === "printerport" && SHELL_META_RE.test(printerIp + portName)) ||
+      (scenario === "netrefresh" && SHELL_META_RE.test(netHost)) ||
+      (scenario === "service" && SHELL_META_RE.test(serviceName))
     );
 
     const lines = [];
@@ -80,6 +124,49 @@
         lines.push("REM Mo Print Server Properties de xoa driver trung / kiem tra port cho " + printerName);
         lines.push("printui.exe /s");
       }
+    } else if (scenario === "spooler") {
+      if (shell === "ps") {
+        lines.push("Stop-Service -Name Spooler -Force");
+        lines.push("Remove-Item -Path \"$env:SystemRoot\\System32\\spool\\PRINTERS\\*\" -Force -ErrorAction SilentlyContinue");
+        lines.push("Start-Service -Name Spooler");
+        lines.push("Get-Service -Name Spooler");
+      } else {
+        lines.push("net stop spooler");
+        lines.push("del /Q /F \"%SystemRoot%\\System32\\spool\\PRINTERS\\*\"");
+        lines.push("net start spooler");
+        lines.push("sc query spooler");
+      }
+    } else if (scenario === "printerport") {
+      const psPort = "Add-PrinterPort -Name " + psSingleQuote(portName) + " -PrinterHostAddress " + psSingleQuote(printerIp);
+      if (shell === "ps") {
+        lines.push(psPort);
+        lines.push("Get-PrinterPort -Name " + psSingleQuote(portName));
+        lines.push("# Gan cong vao may in sau khi da Add-Printer (doi ten driver phu hop):");
+        lines.push("# Add-Printer -Name " + psSingleQuote(portName) + " -DriverName 'Generic / Text Only' -PortName " + psSingleQuote(portName));
+      } else {
+        lines.push("powershell -NoProfile -Command \"" + psPort.replace(/"/g, "") + "\"");
+        lines.push("powershell -NoProfile -Command \"Get-PrinterPort -Name " + psSingleQuote(portName) + "\"");
+      }
+    } else if (scenario === "netrefresh") {
+      lines.push("ipconfig /flushdns");
+      lines.push("ipconfig /registerdns");
+      lines.push("nbtstat -R");
+      const tnc = "Test-NetConnection -ComputerName " + psSingleQuote(netHost) + " -Port " + netPort;
+      if (shell === "ps") {
+        lines.push(tnc);
+      } else {
+        lines.push("powershell -NoProfile -Command \"" + tnc.replace(/"/g, "") + "\"");
+      }
+    } else if (scenario === "service") {
+      if (shell === "ps") {
+        lines.push("sc.exe query " + serviceName);
+        lines.push("Get-Service -Name " + psSingleQuote(serviceName));
+        lines.push("Restart-Service -Name " + psSingleQuote(serviceName) + " -Force");
+        lines.push("Get-Service -Name " + psSingleQuote(serviceName));
+      } else {
+        lines.push("sc query " + serviceName);
+        lines.push("net stop " + serviceName + " & net start " + serviceName);
+      }
     } else if (scenario === "network") {
       lines.push("ipconfig /flushdns");
       lines.push("netsh winsock reset");
@@ -115,13 +202,22 @@
     const badgeEl = $("cb-shell-badge");
     const copyBtn = $("cb-copy");
 
+    const portEl = $("cb-port-name");
+    const ipEl = $("cb-printer-ip");
+    const hostEl = $("cb-net-host");
+    const tportEl = $("cb-net-port");
+    const svcEl = $("cb-service-name");
+
     if (!scenarioEl || !outEl) return null;
 
     const scenario = scenarioEl.value;
-    if ($("cb-row-boot")) $("cb-row-boot").hidden = scenario !== "boot";
-    if ($("cb-row-dism")) $("cb-row-dism").hidden = scenario !== "dism";
-    if ($("cb-row-printer")) $("cb-row-printer").hidden = scenario !== "printer";
-    if ($("cb-row-win-drive")) $("cb-row-win-drive").hidden = scenario === "printer" || scenario === "network";
+    const rows = { boot: "cb-row-boot", dism: "cb-row-dism", printer: "cb-row-printer", printerport: "cb-row-port", netrefresh: "cb-row-net", service: "cb-row-service" };
+    Object.keys(rows).forEach((key) => {
+      const el = $(rows[key]);
+      if (el) el.hidden = scenario !== key;
+    });
+    const winRow = $("cb-row-win-drive");
+    if (winRow) winRow.hidden = !(scenario === "boot" || scenario === "dism");
 
     const res = buildCommands({
       scenario: scenario,
@@ -130,7 +226,12 @@
       efiDrive: efiEl ? efiEl.value : "S",
       bootMode: modeEl ? modeEl.value : "UEFI",
       wimPath: wimEl ? wimEl.value : "",
-      printerName: printerEl ? printerEl.value : "MayIn-VanPhong"
+      printerName: printerEl ? printerEl.value : "MayIn-VanPhong",
+      portName: portEl ? portEl.value : "HP_M404_LAN",
+      printerIp: ipEl ? ipEl.value : "192.168.1.50",
+      netHost: hostEl ? hostEl.value : "192.168.1.1",
+      netPort: tportEl ? tportEl.value : "443",
+      serviceName: svcEl ? svcEl.value : "Spooler"
     });
 
     if (badgeEl) badgeEl.textContent = (shellEl && shellEl.value === "cmd") ? "cmd" : "powershell";
@@ -154,7 +255,8 @@
   }
 
   function bindEvents() {
-    ["cb-scenario", "cb-shell", "cb-win-drive", "cb-efi-drive", "cb-boot-mode", "cb-wim-path", "cb-printer-name"]
+    ["cb-scenario", "cb-shell", "cb-win-drive", "cb-efi-drive", "cb-boot-mode", "cb-wim-path", "cb-printer-name",
+      "cb-port-name", "cb-printer-ip", "cb-net-host", "cb-net-port", "cb-service-name"]
       .forEach((id) => {
         const el = $(id);
         if (!el) return;
