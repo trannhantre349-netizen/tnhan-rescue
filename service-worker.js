@@ -1,4 +1,4 @@
-const CACHE = "tnhan-rescue-v26";
+const CACHE = "tnhan-rescue-v27";
 const ASSETS = [
   "./",
   "./index.html",
@@ -40,6 +40,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
+  if (!req.url.startsWith("http")) return;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;

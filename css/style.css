@@ -422,6 +422,14 @@ footer.site {
   font-size: 0.85rem;
 }
 footer.site ul { margin: 8px 0 0; padding-left: 18px; }
+footer.site .footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px 0 0;
+}
+footer.site .footer-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid transparent; }
+footer.site .footer-links a:hover { border-bottom-color: var(--cyan); }
 
 /* Kho App Cứu Hộ (GitHub) */
 .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 2px; }
